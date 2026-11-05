@@ -4,6 +4,7 @@
       v-if="notice"
       v-bind="notice"
       :loading="loading"
+      :billing-enabled="status?.billing_enabled"
       @refresh="load"
       @dismiss="dismiss"
     />
@@ -23,10 +24,14 @@
       <DsCard padding="md" class="billing__plan">
         <div class="billing__plan-head">
           <div class="billing__plan-title">
-            <h3>{{ status.paid_access ? t('Paid plan') : t('Free plan') }}</h3>
-            <DsChip size="sm" :variant="plan.tone">{{ t(plan.label) }}</DsChip>
+            <h3>
+              {{ status.billing_enabled && status.paid_access ? t('Paid plan') : t('Free plan') }}
+            </h3>
+            <DsChip v-if="status.billing_enabled" size="sm" :variant="plan.tone">{{
+              t(plan.label)
+            }}</DsChip>
           </div>
-          <p v-if="status.paid_through" class="billing__muted">
+          <p v-if="status.billing_enabled && status.paid_through" class="billing__muted">
             {{
               t('Paid through {date}', {
                 date: formatDate(status.paid_through)
@@ -45,7 +50,7 @@
               {{ t('Manage banks') }}
             </DsButton>
             <DsButton
-              v-if="status.has_billing_account"
+              v-if="status.billing_enabled && status.has_billing_account"
               variant="secondary"
               :loading="busy === 'portal'"
               @click="portal"
@@ -65,7 +70,7 @@
           </div>
         </dl>
 
-        <div v-if="status.ai_usage.allowance > 0" class="billing__usage">
+        <div v-if="status.billing_enabled && status.ai_usage.allowance > 0" class="billing__usage">
           <div class="billing__usage-head">
             <strong>{{ t('Monthly model usage') }}</strong>
             <span>
@@ -94,7 +99,11 @@
         </div>
       </DsCard>
 
-      <DsCard v-if="!status.paid_access" padding="md" class="billing__upgrade">
+      <DsCard
+        v-if="status.billing_enabled && !status.paid_access"
+        padding="md"
+        class="billing__upgrade"
+      >
         <div class="billing__upgrade-copy">
           <span class="billing__upgrade-tile" :style="areaStyle('amber')" aria-hidden="true">
             <IconPremium />
@@ -215,7 +224,11 @@ const limits = computed(() => [
 const notice = computed(() => {
   if (actionError.value) return { tone: 'error' as const, message: actionError.value };
   if (dismissed.value || !status.value) return null;
-  const returned = checkoutNotice(route.query.checkout, status.value.paid_access);
+  const returned = checkoutNotice(
+    route.query.checkout,
+    status.value.paid_access,
+    status.value.billing_enabled
+  );
   return returned ? { ...returned, message: t(returned.message) } : null;
 });
 

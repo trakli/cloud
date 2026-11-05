@@ -20,7 +20,9 @@ class WorkspaceBillingController extends ApiController
 {
     public function quote(Request $request): JsonResponse
     {
-        return $this->success($this->quoteFor($request));
+        return $this->success(array_merge($this->quoteFor($request), [
+            'billing_enabled' => ! config('cloudplans.freemode_enabled', false),
+        ]));
     }
 
     public function status(Workspace $workspace, Request $request): JsonResponse
@@ -32,6 +34,7 @@ class WorkspaceBillingController extends ApiController
         $profile = $this->profile($workspace);
 
         return $this->success([
+            'billing_enabled' => ! config('cloudplans.freemode_enabled', false),
             'active' => app(WorkspaceFinance::class)->eligible($workspace),
             'status' => $subscription?->status?->value ?? 'inactive',
             'member_count' => $workspace->members()->distinct()->count('users.id'),
@@ -46,6 +49,10 @@ class WorkspaceBillingController extends ApiController
 
     public function checkout(Workspace $workspace, Request $request): JsonResponse
     {
+        if (config('cloudplans.freemode_enabled', false)) {
+            return $this->failure('Billing is turned off.', 403);
+        }
+
         $this->authorizeOwner($workspace, $request);
         $quote = $this->quoteFor($request);
         $request->validate(['quote_id' => 'required|string', 'confirmed' => 'required|accepted']);
@@ -75,6 +82,10 @@ class WorkspaceBillingController extends ApiController
 
     public function cancelCheckout(Workspace $workspace, Request $request): JsonResponse
     {
+        if (config('cloudplans.freemode_enabled', false)) {
+            return $this->failure('Billing is turned off.', 403);
+        }
+
         $this->authorizeOwner($workspace, $request);
         app(WorkspaceCheckoutProvider::class)->expireCheckout($workspace);
 
@@ -83,6 +94,10 @@ class WorkspaceBillingController extends ApiController
 
     public function portal(Workspace $workspace, Request $request): JsonResponse
     {
+        if (config('cloudplans.freemode_enabled', false)) {
+            return $this->failure('Billing is turned off.', 403);
+        }
+
         $this->authorizeOwner($workspace, $request);
         $profile = $this->profile($workspace);
         abort_unless(filled($profile?->stripe_id), 409, 'No workspace billing account exists yet.');

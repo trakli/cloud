@@ -268,6 +268,10 @@ class CloudController extends ApiController
     )]
     public function checkout(Request $request): JsonResponse
     {
+        if (config('cloudplans.freemode_enabled', false)) {
+            return $this->failure('Billing is turned off.', 403);
+        }
+
         $validation = $this->validateRequest($request, [
             'plan' => ['required', 'string', 'in:monthly,yearly'],
             'region' => ['nullable', 'string', 'in:us,eu,uk'],
@@ -315,14 +319,16 @@ class CloudController extends ApiController
         $used = app(\Trakli\Cloud\Support\TokenMeterUsage::class)->used($owner);
         $paid = $entitlements->allows($owner, 'bank_connections');
         $ai = $entitlements->allows($owner, 'ai');
-        $workspaceAccess = $paid && ! app(\Whilesmart\Entitlements\Support\PlanEntitlements::class)->allows($owner, 'bank_connections');
+        $billingEnabled = ! config('cloudplans.freemode_enabled', false);
+        $workspaceAccess = $billingEnabled && $paid && ! app(\Whilesmart\Entitlements\Support\PlanEntitlements::class)->allows($owner, 'bank_connections');
         $start = now('UTC')->startOfMonth();
 
         return $this->success([
+            'billing_enabled' => $billingEnabled,
             'has_billing_account' => app(config('entitlements-cashier.billing_profile_model', \Whilesmart\EntitlementsCashier\Models\BillingProfile::class))->newQuery()
                 ->where('owner_type', $owner->getMorphClass())->where('owner_id', $owner->getKey())->whereNotNull('stripe_id')->exists(),
             'paid_access' => $paid,
-            'status' => $workspaceAccess ? 'group' : ($subscription?->status?->value ?? 'free'),
+            'status' => ! $billingEnabled ? 'free' : ($workspaceAccess ? 'group' : ($subscription?->status?->value ?? 'free')),
             'paid_through' => $subscription?->current_period_end?->toIso8601String(),
             'limits' => [
                 'wallets' => $entitlements->limit($owner, 'max_wallets'),
@@ -341,6 +347,10 @@ class CloudController extends ApiController
 
     public function billingPortal(Request $request): JsonResponse
     {
+        if (config('cloudplans.freemode_enabled', false)) {
+            return $this->failure('Billing is turned off.', 403);
+        }
+
         $model = config('entitlements-cashier.billing_profile_model', \Whilesmart\EntitlementsCashier\Models\BillingProfile::class);
         $profile = $model::where('owner_type', $request->user()->getMorphClass())
             ->where('owner_id', $request->user()->getKey())->first();

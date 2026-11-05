@@ -58,6 +58,7 @@ class WorkspaceBillingTest extends TestCase
         $loader->addPsr4('Trakli\\Cloud\\', $app->basePath('plugins/cloud/src'));
         $loader->addPsr4('Whilesmart\\EntitlementsCashier\\', $app->basePath('packages/entitlements-cashier/src'));
         $app->register(\Whilesmart\EntitlementsCashier\EntitlementsCashierServiceProvider::class);
+        $app['config']->set('cloudplans.freemode_enabled', false);
         $app->register(CloudServiceProvider::class);
 
         return $app;
@@ -67,6 +68,19 @@ class WorkspaceBillingTest extends TestCase
     {
         parent::setUp();
         Queue::fake();
+    }
+
+    public function test_paid_mode_reports_billing_enabled(): void
+    {
+        $this->getJson('/api/v1/cloud/plans')->assertOk()->assertJsonStructure(['data' => ['plans', 'regions']]);
+        $workspace = $this->draft();
+        $this->getJson('/api/v1/cloud/billing/status')->assertOk()->assertJsonPath('data.billing_enabled', true);
+        $this->getJson($this->billing($workspace))->assertOk()->assertJsonPath('data.billing_enabled', true);
+        $this->getJson('/api/v1/cloud/workspace-pricing')->assertOk()->assertJsonPath('data.billing_enabled', true);
+        $this->postJson('/api/v1/cloud/billing/portal')->assertConflict();
+        foreach (['/checkout', '/billing/checkout'] as $route) {
+            $this->postJson('/api/v1/cloud'.$route)->assertUnprocessable();
+        }
     }
 
     public function test_quotes_are_authenticated_and_follow_configured_pricing(): void

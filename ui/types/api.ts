@@ -1,4 +1,5 @@
 export interface BillingStatus {
+  billing_enabled: boolean;
   paid_access: boolean;
   has_billing_account: boolean;
   status: string;

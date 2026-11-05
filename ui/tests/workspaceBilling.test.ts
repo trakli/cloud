@@ -18,6 +18,7 @@ const workspace = {
   member_count: 1
 };
 const status = {
+  billing_enabled: true,
   active: false,
   status: 'inactive',
   member_count: 1,
@@ -29,6 +30,7 @@ const status = {
   pending_checkout: false
 };
 const quote = {
+  billing_enabled: true,
   quote_id: 'current-server-quote',
   currency: 'usd',
   interval: 'month',
@@ -65,6 +67,29 @@ afterEach(() => {
 });
 
 describe('shared space plan', () => {
+  it('hides pricing and subscription actions when billing is disabled', async () => {
+    request.mockResolvedValue({
+      data: {
+        ...status,
+        billing_enabled: false,
+        pending_checkout: true,
+        has_billing_account: true
+      }
+    });
+    vi.stubGlobal('useRoute', () => ({ query: { checkout: 'success' } }));
+    wrapper = mount(WorkspaceBilling, {
+      props: { workspace },
+      attachTo: document.body
+    });
+    await flushPromises();
+    expect(button('Continue to checkout')).toBeUndefined();
+    expect(button('Manage billing')).toBeUndefined();
+    expect(button('Cancel pending checkout')).toBeUndefined();
+    expect(wrapper.text()).not.toContain('Activate this space');
+    expect(wrapper.text()).not.toContain('Payment confirmation');
+    expect(wrapper.text()).not.toContain('per month');
+  });
+
   it('confirms a cancelled checkout without granting access', async () => {
     vi.stubGlobal('useRoute', () => ({ query: { checkout: 'cancelled' } }));
     wrapper = mount(WorkspaceBilling, {

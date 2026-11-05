@@ -38,10 +38,18 @@ export interface CheckoutNotice {
   refresh?: boolean;
 }
 
-export function checkoutNotice(returned: unknown, active: boolean): CheckoutNotice | null {
+export function checkoutNotice(
+  returned: unknown,
+  active: boolean,
+  billingEnabled = true
+): CheckoutNotice | null {
+  if (!billingEnabled) return null;
   if (returned === 'success') {
     return active
-      ? { tone: 'success', message: 'Payment confirmed. Paid access is active.' }
+      ? {
+          tone: 'success',
+          message: 'Payment confirmed. Paid access is active.'
+        }
       : {
           tone: 'info',
           refresh: true,
@@ -49,7 +57,10 @@ export function checkoutNotice(returned: unknown, active: boolean): CheckoutNoti
         };
   }
   if (returned === 'cancelled') {
-    return { tone: 'info', message: 'Checkout cancelled. Nothing has changed.' };
+    return {
+      tone: 'info',
+      message: 'Checkout cancelled. Nothing has changed.'
+    };
   }
   return null;
 }

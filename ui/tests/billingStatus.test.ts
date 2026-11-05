@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import messages from '../i18n/locales/en.json';
-import { defaultRegion, planStatus, regionOptions, usageShare } from '../utils/billing';
+import {
+  checkoutNotice,
+  defaultRegion,
+  planStatus,
+  regionOptions,
+  usageShare
+} from '../utils/billing';
 
 const plans = {
   trial_days: 3,
@@ -11,6 +17,11 @@ const plans = {
 };
 
 describe('billing logic', () => {
+  it('ignores checkout returns while billing is disabled', () => {
+    expect(checkoutNotice('success', true, false)).toBeNull();
+    expect(checkoutNotice('cancelled', false, false)).toBeNull();
+  });
+
   it.each([
     ['free', 'default'],
     ['active', 'success'],

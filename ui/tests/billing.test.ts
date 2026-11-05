@@ -8,6 +8,7 @@ vi.mock('~/composables/useApi', () => ({ useApi: () => request }));
 vi.stubGlobal('navigateTo', navigate);
 
 const current = {
+  billing_enabled: true,
   paid_access: false,
   has_billing_account: false,
   status: 'free',
@@ -73,6 +74,28 @@ beforeEach(() => {
 });
 
 describe('plan and billing tab', () => {
+  it('hides billing actions, payment notices and usage caps in free mode', async () => {
+    respond(
+      {
+        ...current,
+        billing_enabled: false,
+        paid_access: true,
+        has_billing_account: true,
+        ai_usage: { ...current.ai_usage, allowance: 100000 }
+      },
+      []
+    );
+    const wrapper = render();
+    await flushPromises();
+    expect(button('Upgrade')).toBeUndefined();
+    expect(button('Manage billing')).toBeUndefined();
+    expect(text()).not.toContain('Paid plan');
+    expect(text()).not.toContain('Payment confirmed');
+    expect(text()).not.toContain('Monthly model usage');
+    expect(text()).not.toContain('Plans are not available');
+    wrapper.unmount();
+  });
+
   it('keeps free access until the server confirms payment and shows the price', async () => {
     const wrapper = render();
     await flushPromises();
@@ -108,7 +131,9 @@ describe('plan and billing tab', () => {
       method: 'POST',
       body: { region: 'us', plan: 'monthly' }
     });
-    expect(navigate).toHaveBeenCalledWith('https://example.invalid/pay', { external: true });
+    expect(navigate).toHaveBeenCalledWith('https://example.invalid/pay', {
+      external: true
+    });
     wrapper.unmount();
   });
 

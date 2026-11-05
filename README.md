@@ -35,23 +35,25 @@ This plugin controls whether the Trakli webservice operates in free or paid mode
 
 ### Service Modes
 
-1. **Free Mode** (default):
+1. **Free Mode**:
    - All features are available without payment
    - No subscription required
-   - Set `CLOUD_FREE_PLAN_ENABLED=true`
+   - Set `CLOUD_FREEMODE_ENABLED=true`
 
 2. **Paid Mode**:
    - Requires subscription after trial period
    - Configure pricing and plans
-   - Set `CLOUD_FREE_PLAN_ENABLED=false`
+   - Set `CLOUD_FREEMODE_ENABLED=false`
+
+Free mode disables plan enforcement, hides plans, and refuses payment and subscription management routes. Stripe webhooks are still processed for existing subscriptions. AI usage and bank connections are unmetered for everyone, so the host carries those provider costs.
 
 ### Environment Variables
 
 ```env
 # Enable/disable free mode (when true, all features are free)
-CLOUD_FREE_PLAN_ENABLED=true
+CLOUD_FREEMODE_ENABLED=true
 
-# Pricing (in cents, only used when FREE_PLAN_ENABLED=false)
+# Pricing (in cents, only used when CLOUD_FREEMODE_ENABLED=false)
 CLOUD_PLAN_MONTHLY_PRICE=500    # $5.00
 CLOUD_PLAN_YEARLY_PRICE=5000    # $50.00 (about 17% off monthly)
 ```

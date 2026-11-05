@@ -1,5 +1,6 @@
 <template>
   <section
+    v-if="billingEnabled !== false"
     class="billing-notice"
     :class="`billing-notice--${tone}`"
     :role="tone === 'error' ? 'alert' : 'status'"
@@ -43,6 +44,7 @@ defineProps<{
   message: string;
   refresh?: boolean;
   loading?: boolean;
+  billingEnabled?: boolean;
 }>();
 defineEmits<{ refresh: []; dismiss: [] }>();
 

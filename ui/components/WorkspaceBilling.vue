@@ -4,6 +4,7 @@
       v-if="notice"
       v-bind="notice"
       :loading="loading"
+      :billing-enabled="status?.billing_enabled"
       @refresh="refresh"
       @dismiss="dismiss"
     />
@@ -23,7 +24,7 @@
       @action="load"
     />
 
-    <DsCard v-else-if="status" padding="md" class="space-billing__card">
+    <DsCard v-else-if="status && status.billing_enabled" padding="md" class="space-billing__card">
       <div class="space-billing__head">
         <h3>{{ t('Shared space plan') }}</h3>
         <DsChip size="sm" :variant="status.active ? 'success' : 'warning'">
@@ -110,7 +111,11 @@
       </p>
     </DsCard>
 
-    <DsModal v-model="confirming" :title="t('Confirm the space plan')">
+    <DsModal
+      v-if="status?.billing_enabled"
+      v-model="confirming"
+      :title="t('Confirm the space plan')"
+    >
       <template v-if="quote">
         <p>
           {{
@@ -153,6 +158,7 @@ import { useBillingRedirect } from '../composables/useBillingRedirect';
 import BillingNotice from './BillingNotice.vue';
 
 interface Quote {
+  billing_enabled: boolean;
   quote_id: string;
   currency: string;
   interval: string;
@@ -164,6 +170,7 @@ interface Quote {
   amount_cents: number;
 }
 interface Status {
+  billing_enabled: boolean;
   active: boolean;
   status: string;
   member_count: number;
@@ -194,7 +201,8 @@ const confirming = ref(false);
 const base = computed(() => `/cloud/workspaces/${props.workspace.slug}/billing`);
 const canReview = computed(
   () =>
-    !!quote.value &&
+    status.value?.billing_enabled &&
+    quote.value?.billing_enabled &&
     !quoting.value &&
     !busy.value &&
     Number(members.value) === quote.value.members &&
@@ -215,7 +223,11 @@ const notice = computed(() => {
     };
   }
   if (dismissed.value || !status.value) return null;
-  const returned = checkoutNotice(route.query.checkout, status.value.active);
+  const returned = checkoutNotice(
+    route.query.checkout,
+    status.value.active,
+    status.value.billing_enabled
+  );
   return returned ? { ...returned, message: t(returned.message) } : null;
 });
 
@@ -228,6 +240,7 @@ async function load() {
       api<{ data: Quote }>('/cloud/workspace-pricing')
     ]);
     status.value = current.data;
+    if (!current.data.billing_enabled) return;
     if (current.data.active) pending.value = false;
     members.value = String(
       Math.max(pricing.data.included_members, current.data.capacity, current.data.member_count)
