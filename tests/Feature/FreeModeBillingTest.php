@@ -35,7 +35,6 @@ class FreeModeBillingTest extends TestCase
         }
         $loader = require $app->basePath('vendor/autoload.php');
         $loader->addPsr4('Trakli\\Cloud\\', $app->basePath('plugins/cloud/src'));
-        $loader->addPsr4('Whilesmart\\EntitlementsCashier\\', $app->basePath('packages/entitlements-cashier/src'));
         $app->register(\Whilesmart\EntitlementsCashier\EntitlementsCashierServiceProvider::class);
         $app['config']->set('cloudplans.freemode_enabled', true);
         $app->register(CloudServiceProvider::class);
@@ -75,13 +74,13 @@ class FreeModeBillingTest extends TestCase
     public function test_free_mode_still_accepts_signed_stripe_webhooks(): void
     {
         config(['cashier.secret' => 'your-api-key-here', 'cashier.webhook.secret' => 'your-webhook-secret-here']);
-        $subscription = file_get_contents(base_path('packages/entitlements-cashier/tests/Fixtures/stripe-subscription.json'));
+        $subscription = file_get_contents(\Composer\InstalledVersions::getInstallPath('whilesmart/entitlements-cashier').'/tests/Fixtures/stripe-subscription.json');
         $client = \Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
         $client->shouldReceive('request')->once()->withArgs(fn ($method, $url) => $method === 'get'
             && str_ends_with($url, '/subscriptions/sub_fixture1'))
             ->andReturn([$subscription, 200, []]);
         \Stripe\ApiRequestor::setHttpClient($client);
-        $payload = file_get_contents(base_path('packages/entitlements-cashier/tests/Fixtures/stripe-checkout-completed.json'));
+        $payload = file_get_contents(\Composer\InstalledVersions::getInstallPath('whilesmart/entitlements-cashier').'/tests/Fixtures/stripe-checkout-completed.json');
         $time = time();
         $signature = hash_hmac('sha256', $time.'.'.$payload, 'your-webhook-secret-here');
         try {

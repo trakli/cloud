@@ -20,7 +20,7 @@ class WorkspaceCheckoutTransport implements \Stripe\HttpClient\ClientInterface
 
     public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
     {
-        $fixtures = base_path('packages/entitlements-cashier/tests/Fixtures/');
+        $fixtures = \Composer\InstalledVersions::getInstallPath('whilesmart/entitlements-cashier').'/tests/Fixtures/';
         if ($method === 'post' && str_ends_with($absUrl, '/expire')) {
             return [file_get_contents($fixtures.'stripe-checkout-expired.json'), 200, []];
         }
@@ -56,7 +56,6 @@ class WorkspaceBillingTest extends TestCase
         $app = parent::createApplication();
         $loader = require $app->basePath('vendor/autoload.php');
         $loader->addPsr4('Trakli\\Cloud\\', $app->basePath('plugins/cloud/src'));
-        $loader->addPsr4('Whilesmart\\EntitlementsCashier\\', $app->basePath('packages/entitlements-cashier/src'));
         $app->register(\Whilesmart\EntitlementsCashier\EntitlementsCashierServiceProvider::class);
         $app['config']->set('cloudplans.freemode_enabled', false);
         $app->register(CloudServiceProvider::class);
@@ -180,7 +179,7 @@ class WorkspaceBillingTest extends TestCase
         try {
             $workspace = $this->draft();
             $quote = $this->getJson('/api/v1/cloud/workspace-pricing?members=3')->json('data');
-            $fixture = json_decode(file_get_contents(base_path('packages/entitlements-cashier/tests/Fixtures/stripe-checkout-open.json')), true);
+            $fixture = json_decode(file_get_contents(\Composer\InstalledVersions::getInstallPath('whilesmart/entitlements-cashier').'/tests/Fixtures/stripe-checkout-open.json'), true);
             Plan::create(['key' => 'workspace-'.$quote['quote_id'], 'name' => 'Group budgeting',
                 'provider_price_id' => $fixture['line_items']['data'][0]['price']['id'],
                 'features' => ['shared_workspaces' => true], 'limits' => ['workspace_members' => 3],
@@ -223,7 +222,7 @@ class WorkspaceBillingTest extends TestCase
 
     private function activate(Workspace $workspace, int $members): Subscription
     {
-        $fixture = json_decode(file_get_contents(base_path('packages/entitlements-cashier/tests/Fixtures/stripe-subscription.json')), true);
+        $fixture = json_decode(file_get_contents(\Composer\InstalledVersions::getInstallPath('whilesmart/entitlements-cashier').'/tests/Fixtures/stripe-subscription.json'), true);
         $plan = Plan::create(['provider_price_id' => $fixture['items']['data'][0]['price']['id'], 'key' => 'test-workspace-'.$workspace->id, 'name' => 'Group budgeting',
             'features' => ['shared_workspaces' => true, 'plaid' => true, 'bank_connections' => true],
             'limits' => ['workspace_members' => $members], 'meters' => ['ai_tokens' => 0]]);
