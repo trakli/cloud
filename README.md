@@ -255,8 +255,8 @@ REVENUECAT_WEBHOOK_AUTH="Bearer generate-a-secure-random-string-here"
 REVENUECAT_PRODUCTS="your-monthly-product-id:monthly,your-yearly-product-id:yearly"
 ```
 
-Each server gets its own RevenueCat webhook at
-`/api/v1/cloud/webhooks/revenuecat`, with its own Authorization value. Staging
+Each server gets its own RevenueCat webhook at `/revenuecat/webhook`, with its
+own Authorization value. Staging
 filters on Sandbox events and sets `REVENUECAT_ENVIRONMENT=sandbox`; production
 filters on Production events.
 

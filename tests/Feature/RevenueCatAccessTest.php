@@ -117,7 +117,7 @@ class RevenueCatAccessTest extends TestCase
 
     private function purchase(string $id, string $event = 'evt_purchase')
     {
-        return $this->postJson('/api/v1/cloud/webhooks/revenuecat', ['api_version' => '1.0', 'event' => [
+        return $this->postJson('/revenuecat/webhook', ['api_version' => '1.0', 'event' => [
             'id' => $event, 'type' => 'INITIAL_PURCHASE', 'environment' => 'PRODUCTION', 'store' => 'PLAY_STORE',
             'app_user_id' => $id, 'entitlement_ids' => ['premium'],
         ]], ['Authorization' => self::AUTH]);
