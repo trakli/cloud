@@ -22,7 +22,7 @@ class RevenueCatAccessTest extends TestCase
 
     private const AUTH = 'Bearer your-webhook-auth-here';
 
-    private const PRODUCTS = ['REVENUECAT_MONTHLY_PRODUCT_ID' => 'prod_fixture_monthly', 'REVENUECAT_YEARLY_PRODUCT_ID' => 'prod_fixture_yearly'];
+    private const PRODUCTS = ['REVENUECAT_PRODUCTS' => 'prod_fixture_monthly:monthly, prod_fixture_yearly:yearly'];
 
     public function createApplication(): Application
     {

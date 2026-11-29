@@ -252,8 +252,7 @@ REVENUECAT_PROJECT_ID=your-project-id
 REVENUECAT_SECRET_API_KEY=your-v2-secret-key
 REVENUECAT_ENVIRONMENT=production
 REVENUECAT_WEBHOOK_AUTH="Bearer generate-a-secure-random-string-here"
-REVENUECAT_MONTHLY_PRODUCT_ID=your-monthly-product-id
-REVENUECAT_YEARLY_PRODUCT_ID=your-yearly-product-id
+REVENUECAT_PRODUCTS="your-monthly-product-id:monthly,your-yearly-product-id:yearly"
 ```
 
 Each server gets its own RevenueCat webhook at
@@ -261,9 +260,12 @@ Each server gets its own RevenueCat webhook at
 filters on Sandbox events and sets `REVENUECAT_ENVIRONMENT=sandbox`; production
 filters on Production events.
 
-The product ids are RevenueCat's `prod...` ids. A store product not listed grants
+`REVENUECAT_PRODUCTS` maps each RevenueCat product id (`prod...`) to a plan id
+from `config/cloudplans.php`. Selling a new plan in the app needs only a store
+product, its RevenueCat product, and an entry here. A product not listed grants
 the monthly plan. Store prices are set in the stores, so a store subscriber gets
-the US plan's features.
+the US plan's features. Shared spaces are sold on the web only, because their
+price depends on the number of members.
 
 The app logs in to RevenueCat with `store_customer_id` from
 `GET /api/v1/cloud/billing/status`, a random id per user. While a store

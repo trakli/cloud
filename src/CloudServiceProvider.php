@@ -70,10 +70,8 @@ class CloudServiceProvider extends ServiceProvider
     protected function configureRevenueCat(): void
     {
         $plans = [];
-        foreach ((array) config('cloudplans.revenuecat_products', []) as $plan => $product) {
-            if (filled($product)) {
-                $plans[$product] = CloudPlanSync::key($plan, 'us');
-            }
+        foreach ((array) config('cloudplans.revenuecat_products', []) as $product => $plan) {
+            $plans[$product] = CloudPlanSync::key($plan, 'us');
         }
         config(['entitlements-revenuecat.plans' => $plans + (array) config('entitlements-revenuecat.plans', [])]);
 

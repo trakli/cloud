@@ -40,10 +40,12 @@ return [
     'freemode_enabled' => (bool) env('CLOUD_FREEMODE_ENABLED', false),
     // RevenueCat product ids (prod...) for the app store subscriptions. Store
     // prices are set in the stores, so these grant the US plan's features.
-    'revenuecat_products' => [
-        'monthly' => env('REVENUECAT_MONTHLY_PRODUCT_ID'),
-        'yearly' => env('REVENUECAT_YEARLY_PRODUCT_ID'),
-    ],
+    // "prod_a:monthly,prod_b:yearly": RevenueCat product id to the plan id below.
+    'revenuecat_products' => collect(explode(',', (string) env('REVENUECAT_PRODUCTS', '')))
+        ->map(fn ($pair) => array_map('trim', explode(':', $pair, 2)))
+        ->filter(fn ($pair) => count($pair) === 2 && $pair[0] !== '' && $pair[1] !== '')
+        ->mapWithKeys(fn ($pair) => [$pair[0] => $pair[1]])
+        ->all(),
     'regions' => [
         'us' => [
             'name' => 'United States',
