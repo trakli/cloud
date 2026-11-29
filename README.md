@@ -241,6 +241,38 @@ created for it.
 Checkout URL. Where Stripe returns the customer afterwards is configured above,
 not sent by the client.
 
+### App store purchases
+
+App Store and Play purchases go through RevenueCat and are handled by
+[`whilesmart/entitlements-revenuecat`](https://github.com/whilesmartphp/entitlements-revenuecat).
+A store subscriber gets the same paid plan as a Stripe subscriber, on every client.
+
+```env
+REVENUECAT_PROJECT_ID=your-project-id
+REVENUECAT_SECRET_API_KEY=your-v2-secret-key
+REVENUECAT_ENVIRONMENT=production
+REVENUECAT_WEBHOOK_AUTH="Bearer generate-a-secure-random-string-here"
+REVENUECAT_PRODUCTS="your-monthly-product-id:monthly,your-yearly-product-id:yearly"
+```
+
+Each server gets its own RevenueCat webhook at
+`/api/v1/cloud/webhooks/revenuecat`, with its own Authorization value. Staging
+filters on Sandbox events and sets `REVENUECAT_ENVIRONMENT=sandbox`; production
+filters on Production events.
+
+`REVENUECAT_PRODUCTS` maps each RevenueCat product id (`prod...`) to a plan id
+from `config/cloudplans.php`. Selling a new plan in the app needs only a store
+product, its RevenueCat product, and an entry here. A product not listed grants
+the monthly plan. Store prices are set in the stores, so a store subscriber gets
+the US plan's features. Shared spaces are sold on the web only, because their
+price depends on the number of members.
+
+The app logs in to RevenueCat with `store_customer_id` from
+`GET /api/v1/cloud/billing/status`, a random id per user. While a store
+subscription gives access, `manage_url` points at the store's subscription page
+and web checkout answers 409. `revenuecat:sync --all` runs daily to close access
+whose expiration webhook was lost.
+
 ## Plans and gating
 
 Each plan carries three machine-readable keys alongside its marketing copy:

@@ -3,6 +3,7 @@
         "predis/predis": "^3.0",
         "whilesmart/eloquent-admin": "^0.3",
         "whilesmart/eloquent-entitlements": "^2.1",
-        "whilesmart/entitlements-cashier": "^0.4"
+        "whilesmart/entitlements-cashier": "^0.4.1",
+        "whilesmart/entitlements-revenuecat": "^0.1"
     }
 }
