@@ -12,6 +12,8 @@ const current = {
   has_billing_account: false,
   status: 'free',
   paid_through: null,
+  store_customer_id: 'store-customer-fixture',
+  manage_url: null,
   limits: { wallets: 3, categories: 5, bank_connections: 0 },
   ai_usage: {
     used: 0,
@@ -108,7 +110,9 @@ describe('plan and billing tab', () => {
       method: 'POST',
       body: { region: 'us', plan: 'monthly' }
     });
-    expect(navigate).toHaveBeenCalledWith('https://example.invalid/pay', { external: true });
+    expect(navigate).toHaveBeenCalledWith('https://example.invalid/pay', {
+      external: true
+    });
     wrapper.unmount();
   });
 
@@ -130,6 +134,20 @@ describe('plan and billing tab', () => {
     expect(text()).toContain('Payment confirmed. Paid access is active.');
     expect(button('Manage billing')).toBeDefined();
     expect(text()).not.toContain('Payment confirmation is pending');
+    wrapper.unmount();
+  });
+
+  it('sends app store subscribers to the store to manage their plan', async () => {
+    const store = 'https://apps.apple.com/account/subscriptions';
+    respond(
+      { ...current, paid_access: true, status: 'active', manage_url: store },
+      { regions: {} }
+    );
+    const wrapper = render();
+    await flushPromises();
+    expect(button('Manage billing')).toBeUndefined();
+    button('Manage in app store')!.click();
+    expect(navigate).toHaveBeenCalledWith(store, { external: true });
     wrapper.unmount();
   });
 

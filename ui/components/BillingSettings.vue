@@ -34,7 +34,7 @@
             }}
           </p>
           <div
-            v-if="status.paid_access || status.has_billing_account"
+            v-if="status.paid_access || status.has_billing_account || status.manage_url"
             class="billing__plan-actions"
           >
             <DsButton
@@ -43,6 +43,10 @@
               @click="navigateTo('/banks')"
             >
               {{ t('Manage banks') }}
+            </DsButton>
+            <DsButton v-if="status.manage_url" variant="secondary" @click="manageInStore">
+              <template #icon><IconExternal /></template>
+              {{ t('Manage in app store') }}
             </DsButton>
             <DsButton
               v-if="status.has_billing_account"
@@ -245,6 +249,8 @@ const checkout = () =>
     plan: period.value
   });
 const portal = () => go('portal', '/cloud/billing/portal');
+const manageInStore = () =>
+  status.value?.manage_url && navigateTo(status.value.manage_url, { external: true });
 
 async function dismiss() {
   if (actionError.value) {

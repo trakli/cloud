@@ -3,6 +3,8 @@ export interface BillingStatus {
   has_billing_account: boolean;
   status: string;
   paid_through: string | null;
+  store_customer_id: string;
+  manage_url: string | null;
   limits: {
     wallets: number | null;
     categories: number | null;

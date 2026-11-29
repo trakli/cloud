@@ -2,10 +2,12 @@
 
 namespace Trakli\Cloud;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Trakli\Cloud\Console\SyncPlansCommand;
 use Trakli\Cloud\Engagement\BillingMetricProvider;
+use Trakli\Cloud\Support\CloudPlanSync;
 use Trakli\Cloud\Support\FreePlanFallbackSource;
 use Trakli\Cloud\Support\TokenMeterUsage;
 use Whilesmart\Admin\Offers\FreePasses;
@@ -25,6 +27,7 @@ class CloudServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/cloudplans.php', 'cloudplans');
         $this->mergeConfigFrom(__DIR__ . '/../config/workspace-billing.php', 'workspace-billing');
+        config(['entitlements-revenuecat.route_path' => env('REVENUECAT_WEBHOOK_PATH', 'api/v1/cloud/webhooks/revenuecat')]);
         $this->app->bind(\Trakli\Cloud\Contracts\WorkspacePricing::class, fn ($app) => $app->make(config('workspace-billing.pricing')));
     }
 
@@ -57,8 +60,29 @@ class CloudServiceProvider extends ServiceProvider
             config(['entitlements-cashier.default_plan' => 'free']);
         }
 
+        $this->configureRevenueCat();
+
         if ($this->app->runningInConsole()) {
             $this->commands([SyncPlansCommand::class]);
+        }
+    }
+
+    protected function configureRevenueCat(): void
+    {
+        $plans = [];
+        foreach ((array) config('cloudplans.revenuecat_products', []) as $plan => $product) {
+            if (filled($product)) {
+                $plans[$product] = CloudPlanSync::key($plan, 'us');
+            }
+        }
+        config(['entitlements-revenuecat.plans' => $plans + (array) config('entitlements-revenuecat.plans', [])]);
+
+        if (blank(config('entitlements-revenuecat.default_plan'))) {
+            config(['entitlements-revenuecat.default_plan' => CloudPlanSync::key('monthly', 'us')]);
+        }
+
+        if (filled(config('entitlements-revenuecat.secret_api_key'))) {
+            $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('revenuecat:sync --all')->daily());
         }
     }
 

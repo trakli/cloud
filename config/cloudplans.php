@@ -38,6 +38,12 @@ return [
     'trial_days' => 3,
     'free_plan_enabled' => (bool) env('CLOUD_FREE_PLAN_ENABLED', true),
     'freemode_enabled' => (bool) env('CLOUD_FREEMODE_ENABLED', false),
+    // RevenueCat product ids (prod...) for the app store subscriptions. Store
+    // prices are set in the stores, so these grant the US plan's features.
+    'revenuecat_products' => [
+        'monthly' => env('REVENUECAT_MONTHLY_PRODUCT_ID'),
+        'yearly' => env('REVENUECAT_YEARLY_PRODUCT_ID'),
+    ],
     'regions' => [
         'us' => [
             'name' => 'United States',

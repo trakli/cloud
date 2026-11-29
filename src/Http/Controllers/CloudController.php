@@ -9,6 +9,8 @@ use OpenApi\Attributes as OA;
 use Trakli\Cloud\Support\CloudPlanSync;
 use Whilesmart\Entitlements\Contracts\BillingProvider;
 use Whilesmart\Entitlements\Models\Plan;
+use Whilesmart\EntitlementsRevenueCat\Models\Customer;
+use Whilesmart\EntitlementsRevenueCat\SubscriptionSync;
 
 #[OA\Info(version: '1.0.0', title: 'Trakli Cloud Subscriptions API')]
 #[OA\Tag(
@@ -283,6 +285,10 @@ class CloudController extends ApiController
             return $this->failure('Unauthorized', 401);
         }
 
+        if (SubscriptionSync::subscriptionFor($user)?->isEntitling()) {
+            return $this->failure('Premium is already active through the app store. Manage it there.', 409);
+        }
+
         $key = CloudPlanSync::key($request->input('plan'), $request->input('region', 'us'));
         $model = config('entitlements.models.plan', Plan::class);
         $plan = $model::where('key', $key)->first();
@@ -310,8 +316,9 @@ class CloudController extends ApiController
         $owner = $request->user();
         $entitlements = app(\Whilesmart\Entitlements\Contracts\Entitlements::class);
         $model = config('entitlements.models.subscription', \Whilesmart\Entitlements\Models\Subscription::class);
-        $subscription = $model::where('owner_type', $owner->getMorphClass())
-            ->where('owner_id', $owner->getKey())->latest('id')->first();
+        $owned = fn () => $model::where('owner_type', $owner->getMorphClass())->where('owner_id', $owner->getKey())->latest('id');
+        $subscription = $owned()->active()->first() ?? $owned()->first();
+        $store = SubscriptionSync::subscriptionFor($owner);
         $used = app(\Trakli\Cloud\Support\TokenMeterUsage::class)->used($owner);
         $paid = $entitlements->allows($owner, 'bank_connections');
         $ai = $entitlements->allows($owner, 'ai');
@@ -324,6 +331,8 @@ class CloudController extends ApiController
             'paid_access' => $paid,
             'status' => $workspaceAccess ? 'group' : ($subscription?->status?->value ?? 'free'),
             'paid_through' => $subscription?->current_period_end?->toIso8601String(),
+            'store_customer_id' => Customer::forOwner($owner)->app_user_id,
+            'manage_url' => $store?->isEntitling() ? ($store->metadata['management_url'] ?? null) : null,
             'limits' => [
                 'wallets' => $entitlements->limit($owner, 'max_wallets'),
                 'categories' => $entitlements->limit($owner, 'max_categories'),
