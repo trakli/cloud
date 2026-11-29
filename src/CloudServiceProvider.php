@@ -27,7 +27,6 @@ class CloudServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/cloudplans.php', 'cloudplans');
         $this->mergeConfigFrom(__DIR__ . '/../config/workspace-billing.php', 'workspace-billing');
-        config(['entitlements-revenuecat.route_path' => env('REVENUECAT_WEBHOOK_PATH', 'api/v1/cloud/webhooks/revenuecat')]);
         $this->app->bind(\Trakli\Cloud\Contracts\WorkspacePricing::class, fn ($app) => $app->make(config('workspace-billing.pricing')));
     }
 
