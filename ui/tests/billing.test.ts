@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { ref, type Ref } from 'vue';
 import BillingSettings from '../components/BillingSettings.vue';
 
 const request = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('~/composables/useApi', () => ({ useApi: () => request }));
 vi.stubGlobal('navigateTo', navigate);
+const states = new Map<string, Ref<unknown>>();
+vi.stubGlobal('useState', (key: string, init: () => unknown) => {
+  if (!states.has(key)) states.set(key, ref(init()));
+  return states.get(key);
+});
 
 const current = {
   paid_access: false,
@@ -63,6 +69,7 @@ const button = (label: string) =>
   );
 
 beforeEach(() => {
+  states.clear();
   request.mockReset();
   navigate.mockReset();
   document.body.innerHTML = '';

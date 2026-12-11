@@ -175,6 +175,7 @@ import {
   usageShare
 } from '../utils/billing';
 import { useBillingRedirect } from '../composables/useBillingRedirect';
+import { useBillingStatus } from '../composables/useBillingStatus';
 import BillingNotice from './BillingNotice.vue';
 
 const { t, locale } = useI18n();
@@ -183,7 +184,7 @@ const api = useApi();
 const route = useRoute();
 const hasBanks = useRouter().hasRoute('banks');
 
-const status = ref<BillingStatus | null>(null);
+const status = useBillingStatus();
 const pricing = ref<CloudPlans | null>(null);
 const loading = ref(true);
 const loadError = ref<string | null>(null);

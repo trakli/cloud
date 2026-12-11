@@ -81,6 +81,21 @@ class RevenueCatAccessTest extends TestCase
         $this->assertSame(CloudPlanSync::key('yearly', 'us'), Subscription::sole()->plan->key);
     }
 
+    public function test_the_app_syncs_only_once_the_account_pays(): void
+    {
+        $app = ['User-Agent' => 'Dart/3.10 (dart:io)'];
+        $user = User::factory()->create();
+        $id = $this->actingAs($user)->getJson('/api/v1/cloud/billing/status', $app)->assertOk()
+            ->json('data.store_customer_id');
+
+        $this->getJson('/api/v1/wallets', $app)->assertStatus(402)->assertJsonPath('errors.feature', 'sync');
+
+        $this->revenueCat($id, givesAccess: true, product: 'prod_fixture_monthly');
+        $this->purchase($id)->assertOk();
+
+        $this->getJson('/api/v1/wallets', $app)->assertOk();
+    }
+
     public function test_an_expired_store_subscription_does_not_hide_an_active_stripe_one(): void
     {
         $user = User::factory()->create();

@@ -1,6 +1,9 @@
 export default defineNuxtConfig({
   i18n: {
     langDir: 'locales',
-    locales: [{ code: 'en', file: 'en.json' }]
+    locales: ['en', 'fr', 'es', 'de', 'pt', 'it', 'ar'].map((code) => ({
+      code,
+      file: `${code}.json`
+    }))
   }
 });

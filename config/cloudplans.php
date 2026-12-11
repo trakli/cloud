@@ -100,13 +100,14 @@ return [
             'id' => 'monthly',
             'name' => 'Monthly',
             'interval' => 'month',
-            'feature_keys' => ['plaid', 'bank_connections', 'ai'],
+            'feature_keys' => ['sync', 'plaid', 'bank_connections', 'ai'],
             'limits' => [
                 'max_wallets' => null,
                 'max_categories' => null,
             ],
             'token_allowance' => 100000,
             'features' => [
+                'Sync across all your devices',
                 'Unlimited wallets and categories',
                 'Unlimited bank connections and accounts',
                 '100,000 AI tokens per UTC calendar month',
@@ -120,7 +121,7 @@ return [
             'id' => 'yearly',
             'name' => 'Yearly',
             'interval' => 'year',
-            'feature_keys' => ['plaid', 'bank_connections', 'ai'],
+            'feature_keys' => ['sync', 'plaid', 'bank_connections', 'ai'],
             'limits' => [
                 'max_wallets' => null,
                 'max_categories' => null,

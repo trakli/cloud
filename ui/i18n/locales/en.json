@@ -59,5 +59,7 @@
   "The change applies once payment is confirmed. Any prorated charge or credit applies straight away.": "The change applies once payment is confirmed. Any prorated charge or credit applies straight away.",
   "The space becomes active once checkout is confirmed.": "The space becomes active once checkout is confirmed.",
   "Cancel": "Cancel",
-  "Confirm change": "Confirm change"
+  "Confirm change": "Confirm change",
+  "Upgrade": "Upgrade",
+  "Upgrade to Premium": "Upgrade to Premium"
 }
