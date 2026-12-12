@@ -108,7 +108,7 @@
             <p class="billing__muted">
               {{
                 t(
-                  'Upgrade for unlimited wallets, categories and bank connections, plus 100,000 model tokens each month.'
+                  'Sync your phone with the web, and get unlimited wallets, categories and bank connections plus 100,000 model tokens each month.'
                 )
               }}
             </p>
