@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 use Trakli\Cloud\Support\CloudPlanSync;
+use Trakli\Cloud\Support\PricingRegion;
 use Whilesmart\Entitlements\Contracts\BillingProvider;
 use Whilesmart\Entitlements\Models\Plan;
 use Whilesmart\EntitlementsRevenueCat\Models\Customer;
@@ -162,6 +163,7 @@ class CloudController extends ApiController
                 'free_plan_enabled' => (bool) ($config['free_plan_enabled'] ?? false),
                 'plans' => $basePlans->toArray(),
                 'regions' => $regionsWithPricing,
+                'region' => PricingRegion::for($request),
             ]);
         }
 
@@ -221,7 +223,7 @@ class CloudController extends ApiController
     #[OA\Post(
         path: '/checkout',
         summary: 'Create checkout session',
-        description: 'Creates a Stripe checkout session for a specific subscription plan and region.',
+        description: 'Creates a Stripe checkout session for a subscription plan, priced for the country the request comes from.',
         tags: ['Cloud'],
         servers: [new OA\Server(url: '/api/v1/cloud', description: 'Cloud Plugin API')],
         security: [['bearerAuth' => []]],
@@ -230,7 +232,6 @@ class CloudController extends ApiController
             content: new OA\JsonContent(
                 properties: [
                     new OA\Property(property: 'plan', type: 'string', enum: ['monthly', 'yearly'], example: 'monthly'),
-                    new OA\Property(property: 'region', type: 'string', enum: ['us', 'eu', 'uk'], example: 'us'),
                 ]
             )
         )
@@ -272,7 +273,6 @@ class CloudController extends ApiController
     {
         $validation = $this->validateRequest($request, [
             'plan' => ['required', 'string', 'in:monthly,yearly'],
-            'region' => ['nullable', 'string', 'in:us,eu,uk'],
         ]);
 
         if (! $validation['isValidated']) {
@@ -289,7 +289,7 @@ class CloudController extends ApiController
             return $this->failure('Premium is already active through the app store. Manage it there.', 409);
         }
 
-        $key = CloudPlanSync::key($request->input('plan'), $request->input('region', 'us'));
+        $key = CloudPlanSync::key($request->input('plan'), PricingRegion::for($request));
         $model = config('entitlements.models.plan', Plan::class);
         $plan = $model::where('key', $key)->first();
 

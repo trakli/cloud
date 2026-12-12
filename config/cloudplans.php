@@ -46,6 +46,13 @@ return [
         ->filter(fn ($pair) => count($pair) === 2 && $pair[0] !== '' && $pair[1] !== '')
         ->mapWithKeys(fn ($pair) => [$pair[0] => $pair[1]])
         ->all(),
+    'region_countries' => [
+        'uk' => ['GB'],
+        'eu' => [
+            'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU',
+            'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
+        ],
+    ],
     'regions' => [
         'us' => [
             'name' => 'United States',
