@@ -38,6 +38,7 @@ class CloudServiceProvider extends ServiceProvider
     {
         $this->app->make(\App\Services\IntegrationRegistry::class)->register(new CloudIntegration());
         $this->registerRoutes();
+        $this->loadJsonTranslationsFrom(__DIR__ . '/../lang');
         $this->publishConfig();
         $this->enforcePlans();
         config(['engagement.providers' => array_values(array_unique([

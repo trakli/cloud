@@ -136,7 +136,6 @@ return [
             'token_allowance' => 100000,
             'features' => [
                 'Everything in Monthly',
-                'Save 20% with yearly billing',
                 'Premium support',
                 'Early feature access',
                 'Priority voting on roadmap',

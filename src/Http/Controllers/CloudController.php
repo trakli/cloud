@@ -140,6 +140,7 @@ class CloudController extends ApiController
         if ($region === null) {
             $basePlans = collect($config['plans'])
                 ->filter(fn ($plan) => ($config['free_plan_enabled'] ?? false) || $plan['id'] !== 'free')
+                ->map(fn ($plan) => $this->translatePlan($plan))
                 ->values();
 
             $regionsWithPricing = [];
@@ -158,7 +159,7 @@ class CloudController extends ApiController
             }
 
             return $this->success([
-                'overview' => $config['overview']['plans'] ?? null,
+                'overview' => $this->translateText($config['overview']['plans'] ?? null),
                 'trial_days' => $config['trial_days'] ?? 3,
                 'free_plan_enabled' => (bool) ($config['free_plan_enabled'] ?? false),
                 'plans' => $basePlans->toArray(),
@@ -183,7 +184,7 @@ class CloudController extends ApiController
             })->values();
 
         return $this->success([
-            'overview' => $config['overview']['plans'] ?? null,
+            'overview' => $this->translateText($config['overview']['plans'] ?? null),
             'region' => $regionData['name'] ?? 'United States',
             'currency' => $regionData['currency'] ?? 'USD',
             'trial_days' => $config['trial_days'] ?? 3,
@@ -211,8 +212,8 @@ class CloudController extends ApiController
         $config = $this->config;
 
         return $this->success([
-            'overview' => $config['overview']['benefits'] ?? null,
-            'benefits' => $config['benefits'] ?? [],
+            'overview' => $this->translateText($config['overview']['benefits'] ?? null),
+            'benefits' => array_map(fn ($benefit) => $this->translateText($benefit), $config['benefits'] ?? []),
             'trial_days' => $config['trial_days'] ?? 3,
         ]);
     }
@@ -383,6 +384,19 @@ class CloudController extends ApiController
             'price_formatted' => $priceFormatted,
         ];
 
-        return $pricesOnly ? $data : array_merge($plan, $data);
+        return $pricesOnly ? $data : array_merge($this->translatePlan($plan), $data);
+    }
+
+    private function translatePlan(array $plan): array
+    {
+        $plan['name'] = __($plan['name']);
+        $plan['features'] = array_map(fn ($feature) => __($feature), $plan['features'] ?? []);
+
+        return $plan;
+    }
+
+    private function translateText(?array $text): ?array
+    {
+        return $text === null ? null : array_map(fn ($value) => is_string($value) ? __($value) : $value, $text);
     }
 }
