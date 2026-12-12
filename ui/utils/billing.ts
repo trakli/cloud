@@ -49,8 +49,7 @@ export type Allowance =
   | { type: 'included' }
   | { type: 'excluded' }
   | { type: 'unlimited' }
-  | { type: 'count'; amount: number }
-  | { type: 'tokens'; amount: number };
+  | { type: 'count'; amount: number };
 
 export interface ComparisonRow {
   label: string;
@@ -71,7 +70,6 @@ const feature = (plan: CloudPlan | undefined, key: string): boolean =>
 export function comparisonRows(status: BillingStatus, plans: CloudPlans | null): ComparisonRow[] {
   const free = plans?.plans?.find((plan) => plan.id === 'free');
   const premium = plans?.plans?.find((plan) => plan.id === 'monthly');
-  const tokens = premium?.token_allowance ?? 0;
   return [
     {
       label: 'Sync between your phone and the web',
@@ -95,12 +93,27 @@ export function comparisonRows(status: BillingStatus, plans: CloudPlans | null):
     },
     {
       label: 'Assistant',
-      free:
-        status.ai_usage.allowance > 0
-          ? { type: 'tokens', amount: status.ai_usage.allowance }
-          : { type: 'excluded' },
-      premium: tokens > 0 ? { type: 'tokens', amount: tokens } : { type: 'excluded' }
+      free: status.ai_usage.allowance > 0 ? { type: 'included' } : { type: 'excluded' },
+      premium: (premium?.token_allowance ?? 0) > 0 ? { type: 'included' } : { type: 'excluded' }
     }
+  ];
+}
+
+export interface PlanMeter {
+  label: string;
+  used: number | null;
+  limit: number | null;
+}
+
+export function planMeters(status: BillingStatus): PlanMeter[] {
+  return [
+    { label: 'Wallets', used: status.usage?.wallets ?? null, limit: status.limits.wallets },
+    {
+      label: 'Custom categories',
+      used: status.usage?.categories ?? null,
+      limit: status.limits.categories
+    },
+    { label: 'Bank connections', used: null, limit: status.limits.bank_connections }
   ];
 }
 

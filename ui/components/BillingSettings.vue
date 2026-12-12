@@ -20,27 +20,77 @@
     />
 
     <template v-else-if="status">
-      <DsCard
-        v-if="status.paid_access || status.has_billing_account || status.manage_url"
-        padding="md"
-        class="billing__plan"
-      >
-        <div class="billing__plan-head">
-          <div class="billing__plan-title">
-            <h3>{{ status.paid_access ? t('Paid plan') : t('Free plan') }}</h3>
-            <DsChip size="sm" :variant="plan.tone">{{ t(plan.label) }}</DsChip>
+      <DsCard v-if="!status.paid_access" padding="none" class="billing__offer">
+        <div class="billing__pitch">
+          <span class="billing__tile" :style="areaStyle('amber')" aria-hidden="true">
+            <IconPremium />
+          </span>
+          <p class="billing__eyebrow">{{ t('Trakli Premium') }}</p>
+          <h2>{{ t('Your money on your phone and the web') }}</h2>
+        </div>
+
+        <ul class="billing__perks">
+          <li v-for="perk in perks" :key="perk.title">
+            <span class="billing__perk-icon" :style="areaStyle(perk.area)" aria-hidden="true">
+              <component :is="perk.icon" />
+            </span>
+            <span>
+              <strong>{{ t(perk.title) }}</strong>
+              <span class="billing__muted">{{ t(perk.text) }}</span>
+            </span>
+          </li>
+        </ul>
+
+        <div v-if="offer" class="billing__buy">
+          <div class="billing__period">
+            <DsTabs
+              v-model="period"
+              :options="periods"
+              :label="t('Billing period')"
+              variant="solid"
+              role="group"
+            />
+            <DsChip v-if="offer.saving > 0" size="sm" variant="success">
+              {{ t('Save {percent}% yearly', { percent: offer.saving }) }}
+            </DsChip>
           </div>
-          <p v-if="status.paid_through" class="billing__muted">
+          <div class="billing__price">
+            <strong>{{ price(monthlyShare(offer, period)) }}</strong>
+            <span>{{ t('a month') }}</span>
+          </div>
+          <p class="billing__muted">
             {{
-              t('Paid through {date}', {
-                date: formatDate(status.paid_through)
+              period === 'yearly'
+                ? t('{price} billed once a year', { price: price(offer.yearly) })
+                : t('Billed monthly')
+            }}
+          </p>
+          <DsButton class="billing__cta" size="lg" :loading="busy === 'checkout'" @click="checkout">
+            {{ t('Upgrade to Premium') }}
+          </DsButton>
+          <p v-if="pricing?.trial_days" class="billing__muted billing__center">
+            {{
+              t('A {days}-day trial is available once per account.', {
+                days: pricing.trial_days
               })
             }}
           </p>
-          <div
-            v-if="status.paid_access || status.has_billing_account || status.manage_url"
-            class="billing__plan-actions"
-          >
+        </div>
+        <p v-else class="billing__buy billing__muted">
+          {{ t('Plans are not available in your region yet.') }}
+        </p>
+      </DsCard>
+
+      <DsCard padding="md" class="billing__plan">
+        <div class="billing__plan-head">
+          <div class="billing__plan-title">
+            <h3>{{ t('Your plan') }}</h3>
+            <DsChip size="sm" :variant="plan.tone">{{ t(plan.label) }}</DsChip>
+          </div>
+          <p v-if="status.paid_through" class="billing__muted">
+            {{ t('Paid through {date}', { date: formatDate(status.paid_through) }) }}
+          </p>
+          <div v-if="hasActions" class="billing__plan-actions">
             <DsButton
               v-if="hasBanks && status.paid_access"
               variant="ghost"
@@ -64,153 +114,87 @@
           </div>
         </div>
 
-        <dl class="billing__limits">
-          <div v-for="item in limits" :key="item.label" class="billing__limit">
-            <dt>{{ t(item.label) }}</dt>
-            <dd>
-              {{ item.value === null ? t('Unlimited') : item.value.toLocaleString(lang) }}
-            </dd>
-          </div>
-        </dl>
-
-        <div v-if="status.ai_usage.allowance > 0" class="billing__usage">
-          <div class="billing__usage-head">
-            <strong>{{ t('Monthly model usage') }}</strong>
-            <span>
-              {{ status.ai_usage.used.toLocaleString(lang) }} /
-              {{ status.ai_usage.allowance.toLocaleString(lang) }}
-              {{ t('tokens') }}
-            </span>
-          </div>
-          <div
-            class="billing__meter"
-            role="meter"
-            :aria-label="t('Monthly model usage')"
-            :aria-valuenow="usage"
-            aria-valuemin="0"
-            aria-valuemax="100"
-          >
-            <span :style="{ width: `${usage}%` }" />
-          </div>
-          <p class="billing__muted">
-            {{
-              t('Resets {date} (UTC)', {
-                date: formatDate(status.ai_usage.period_end)
-              })
-            }}
-          </p>
-        </div>
-      </DsCard>
-
-      <template v-if="!status.paid_access">
-        <DsCard padding="md" class="billing__offer">
-          <div class="billing__pitch">
-            <span class="billing__tile" :style="areaStyle('amber')" aria-hidden="true">
-              <IconPremium />
-            </span>
-            <div>
-              <p class="billing__eyebrow">{{ t('Trakli Premium') }}</p>
-              <h3>{{ t('Your money on your phone and the web') }}</h3>
-              <p class="billing__muted">
-                {{
-                  t(
-                    'Record on your phone, plan on the web, and see the same numbers everywhere. Premium also lifts every limit and connects your banks.'
-                  )
-                }}
-              </p>
+        <ul class="billing__meters">
+          <li v-for="meter in meters" :key="meter.label">
+            <div class="billing__meter-head">
+              <span>{{ t(meter.label) }}</span>
+              <strong>{{ meterValue(meter) }}</strong>
             </div>
-          </div>
-
-          <div v-if="offer" class="billing__buy">
-            <div class="billing__period">
-              <DsTabs
-                v-model="period"
-                :options="periods"
-                :label="t('Billing period')"
-                variant="solid"
-                role="group"
-              />
-              <DsChip v-if="offer.saving > 0" size="sm" variant="success">
-                {{ t('Save {percent}% yearly', { percent: offer.saving }) }}
-              </DsChip>
+            <div
+              v-if="meter.used !== null && meter.limit"
+              class="billing__meter"
+              :class="{ 'billing__meter--full': meter.used >= meter.limit }"
+              role="meter"
+              :aria-label="t(meter.label)"
+              :aria-valuenow="meter.used"
+              aria-valuemin="0"
+              :aria-valuemax="meter.limit"
+            >
+              <span :style="{ width: `${usageShare(meter.used, meter.limit)}%` }" />
             </div>
-            <div class="billing__price">
-              <strong>{{ price(monthlyShare(offer, period)) }}</strong>
-              <span>{{ t('a month') }}</span>
+          </li>
+          <li v-if="status.ai_usage.allowance > 0">
+            <div class="billing__meter-head">
+              <span>{{ t('Monthly model usage') }}</span>
+              <strong>
+                {{ status.ai_usage.used.toLocaleString(lang) }} /
+                {{ status.ai_usage.allowance.toLocaleString(lang) }}
+              </strong>
+            </div>
+            <div
+              class="billing__meter"
+              role="meter"
+              :aria-label="t('Monthly model usage')"
+              :aria-valuenow="usage"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span :style="{ width: `${usage}%` }" />
             </div>
             <p class="billing__muted">
-              {{
-                period === 'yearly'
-                  ? t('{price} billed once a year', { price: price(offer.yearly) })
-                  : t('Billed monthly')
-              }}
+              {{ t('Resets {date} (UTC)', { date: formatDate(status.ai_usage.period_end) }) }}
             </p>
-            <DsButton
-              class="billing__cta"
-              size="lg"
-              :loading="busy === 'checkout'"
-              @click="checkout"
-            >
-              {{ t('Upgrade to Premium') }}
-            </DsButton>
-            <p v-if="pricing?.trial_days" class="billing__muted">
-              {{
-                t('A {days}-day trial is available once per account.', {
-                  days: pricing.trial_days
-                })
-              }}
-            </p>
-          </div>
-          <p v-else class="billing__muted">
-            {{ t('Plans are not available in your region yet.') }}
-          </p>
-        </DsCard>
+          </li>
+        </ul>
+      </DsCard>
 
-        <DsCard padding="md" class="billing__compare">
-          <table>
-            <caption class="billing__sr">
-              {{
-                t('What each plan includes')
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span class="billing__sr">{{ t('Feature') }}</span>
-                </th>
-                <th scope="col">
-                  {{ t('Free') }}
-                  <DsChip size="sm">{{ t('Your plan') }}</DsChip>
-                </th>
-                <th scope="col" class="billing__premium" :style="areaStyle('amber')">
-                  {{ t('Premium') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in rows" :key="row.label">
-                <th scope="row">{{ t(row.label) }}</th>
-                <td v-for="column in ['free', 'premium'] as const" :key="column">
-                  <IconIncluded
-                    v-if="row[column].type === 'included'"
-                    class="billing__yes"
-                    :aria-label="t('Included')"
-                  />
-                  <IconExcluded
-                    v-else-if="row[column].type === 'excluded'"
-                    class="billing__no"
-                    :aria-label="t('Not included')"
-                  />
-                  <template v-else>{{ allowance(row[column]) }}</template>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-if="period === 'yearly'" class="billing__muted">
-            {{ t('Yearly plans also include premium support and early access to new features.') }}
-          </p>
-        </DsCard>
-      </template>
+      <DsCard v-if="!status.paid_access" padding="md" class="billing__compare">
+        <h3>{{ t('What each plan includes') }}</h3>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="billing__sr">{{ t('Feature') }}</span>
+              </th>
+              <th scope="col">{{ t('Free') }}</th>
+              <th scope="col" class="billing__premium" :style="areaStyle('amber')">
+                {{ t('Premium') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.label">
+              <th scope="row">{{ t(row.label) }}</th>
+              <td v-for="column in ['free', 'premium'] as const" :key="column">
+                <IconIncluded
+                  v-if="row[column].type === 'included'"
+                  class="billing__yes"
+                  :aria-label="t('Included')"
+                />
+                <IconExcluded
+                  v-else-if="row[column].type === 'excluded'"
+                  class="billing__no"
+                  :aria-label="t('Not included')"
+                />
+                <template v-else>{{ allowance(row[column]) }}</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="period === 'yearly'" class="billing__muted">
+          {{ t('Yearly plans also include premium support and early access to new features.') }}
+        </p>
+      </DsCard>
     </template>
   </div>
 </template>
@@ -222,17 +206,22 @@ import IconExternal from '~icons/solar/arrow-right-up-linear';
 import IconIncluded from '~icons/solar/check-circle-bold';
 import IconExcluded from '~icons/solar/minus-circle-linear';
 import IconPremium from '~icons/solar/crown-star-bold-duotone';
+import IconDevices from '~icons/solar/devices-bold-duotone';
+import IconBank from '~icons/solar/card-transfer-bold-duotone';
+import IconUnlimited from '~icons/solar/infinity-bold-duotone';
 import { useApi } from '~/composables/useApi';
 import { extractApiErrors } from '~/utils/apiErrors';
 import type { BillingStatus, CloudPlans, PremiumResponse } from '../types/api';
 import {
   type Allowance,
   type Period,
+  type PlanMeter,
   checkoutNotice,
   comparisonRows,
   formatPrice,
   monthlyShare,
   offerFor,
+  planMeters,
   planStatus,
   usageShare
 } from '../utils/billing';
@@ -254,36 +243,58 @@ const dismissed = ref(false);
 const { busy, error: actionError, go } = useBillingRedirect<'checkout' | 'portal'>();
 const period = ref<Period>('yearly');
 
+const perks = [
+  {
+    icon: IconDevices,
+    area: 'teal',
+    title: 'Your phone and the web, in sync',
+    text: 'Record on the go and see the same numbers everywhere.'
+  },
+  {
+    icon: IconBank,
+    area: 'indigo',
+    title: 'Connect your banks',
+    text: 'New transactions arrive on their own.'
+  },
+  {
+    icon: IconUnlimited,
+    area: 'violet',
+    title: 'No limits',
+    text: 'As many wallets and categories as you need.'
+  }
+] as const;
+
 const periods = computed(() => [
   { key: 'yearly', label: t('Yearly') },
   { key: 'monthly', label: t('Monthly') }
 ]);
 const offer = computed(() => offerFor(pricing.value));
 const rows = computed(() => (status.value ? comparisonRows(status.value, pricing.value) : []));
+const meters = computed(() => (status.value ? planMeters(status.value) : []));
 const plan = computed(() => planStatus(status.value?.status ?? 'free'));
 const usage = computed(() =>
   status.value ? usageShare(status.value.ai_usage.used, status.value.ai_usage.allowance) : 0
 );
-const limits = computed(() => [
-  { label: 'Wallets', value: status.value?.limits.wallets ?? null },
-  {
-    label: 'Custom categories',
-    value: status.value?.limits.categories ?? null
-  },
-  {
-    label: 'Bank connections',
-    value: status.value?.limits.bank_connections ?? null
-  }
-]);
+const hasActions = computed(
+  () =>
+    !!status.value &&
+    (status.value.has_billing_account ||
+      !!status.value.manage_url ||
+      (hasBanks && status.value.paid_access))
+);
 
 const price = (amount: number) => formatPrice(amount, offer.value?.currency ?? 'USD', lang.value);
 
 function allowance(value: Allowance): string {
   if (value.type === 'unlimited') return t('Unlimited');
-  if (value.type === 'tokens') {
-    return t('{count} tokens a month', { count: value.amount.toLocaleString(lang.value) });
-  }
   return value.type === 'count' ? value.amount.toLocaleString(lang.value) : '';
+}
+
+function meterValue(meter: PlanMeter): string {
+  if (meter.limit === null) return t('Unlimited');
+  if (meter.limit === 0) return t('With Premium');
+  if (meter.used === null) return t('Up to {count}', { count: meter.limit });
+  return t('{used} of {limit}', { used: meter.used, limit: meter.limit });
 }
 
 const notice = computed(() => {
@@ -338,11 +349,20 @@ onMounted(load);
   max-width: 64rem;
 }
 
+.billing h2,
 .billing h3 {
   margin: 0;
   color: var(--ds-text-primary);
-  font-size: var(--ds-text-lg);
   font-weight: var(--ds-font-weight-semibold);
+}
+
+.billing h2 {
+  font-size: var(--ds-text-2xl);
+  line-height: var(--ds-leading-tight);
+}
+
+.billing h3 {
+  font-size: var(--ds-text-lg);
 }
 
 .billing__muted {
@@ -351,11 +371,130 @@ onMounted(load);
   font-size: var(--ds-text-sm);
 }
 
-.billing__plan,
-.billing__offer,
-.billing__compare {
-  min-width: 0;
+.billing__center {
+  text-align: center;
+}
+
+.billing__offer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  grid-template-areas:
+    'pitch buy'
+    'perks buy';
+  align-content: start;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.billing__pitch {
+  grid-area: pitch;
+  display: grid;
+  gap: var(--ds-space-2);
+  justify-items: start;
+  padding: var(--ds-space-6) var(--ds-space-6) var(--ds-space-4);
+}
+
+.billing__tile {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--ds-space-2);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-area-fill);
+  color: var(--ds-area-ink);
+  font-size: 1.625rem;
+}
+
+.billing__eyebrow {
+  margin: 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.billing__perks {
+  grid-area: perks;
+  display: grid;
+  gap: var(--ds-space-4);
+  margin: 0;
+  padding: 0 var(--ds-space-6) var(--ds-space-6);
+  list-style: none;
+}
+
+.billing__perks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ds-space-3);
+}
+
+.billing__perks li > span:last-child {
+  display: grid;
+  gap: 2px;
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-sm);
+}
+
+.billing__perk-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-area-fill);
+  color: var(--ds-area-ink);
+  font-size: 1.25rem;
+}
+
+.billing__buy {
+  grid-area: buy;
+  display: grid;
+  align-content: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: var(--ds-space-6);
+  border-left: 1px solid var(--ds-border-base);
+  background: var(--ds-bg-subtle);
+}
+
+.billing__period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.billing__price {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ds-space-1);
+  margin-top: var(--ds-space-3);
+  color: var(--ds-text-primary);
+}
+
+.billing__price strong {
+  font-size: var(--ds-text-3xl);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-leading-tight);
+}
+
+.billing__price span {
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
+}
+
+.billing__cta {
+  width: 100%;
+  margin-top: var(--ds-space-3);
+}
+
+.billing__plan,
+.billing__compare {
+  display: grid;
+  min-width: 0;
   gap: var(--ds-space-4);
 }
 
@@ -385,49 +524,37 @@ onMounted(load);
   grid-row: 1 / span 2;
 }
 
-.billing__limits {
+.billing__meters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ds-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--ds-space-3) var(--ds-space-6);
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.billing__limit {
+.billing__meters li {
   display: grid;
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-3);
-  border-radius: var(--ds-radius-lg);
-  background: var(--ds-bg-subtle);
-}
-
-.billing__limit dt {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-xs);
-}
-
-.billing__limit dd {
-  margin: 0;
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-xl);
-  font-weight: var(--ds-font-weight-semibold);
-}
-
-.billing__usage {
-  display: grid;
+  align-content: start;
   gap: var(--ds-space-2);
 }
 
-.billing__usage-head {
+.billing__meter-head {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--ds-space-2);
-  color: var(--ds-text-primary);
+  color: var(--ds-text-secondary);
   font-size: var(--ds-text-sm);
 }
 
+.billing__meter-head strong {
+  color: var(--ds-text-primary);
+  font-weight: var(--ds-font-weight-semibold);
+  white-space: nowrap;
+}
+
 .billing__meter {
-  height: 0.5rem;
+  height: 0.375rem;
   border-radius: var(--ds-radius-full);
   background: var(--ds-bg-muted);
   overflow: hidden;
@@ -440,81 +567,8 @@ onMounted(load);
   background: var(--ds-interactive-primary);
 }
 
-.billing__offer {
-  grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 1fr);
-  align-items: start;
-  gap: var(--ds-space-6);
-}
-
-.billing__pitch {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--ds-space-4);
-}
-
-.billing__pitch > div {
-  display: grid;
-  gap: var(--ds-space-2);
-}
-
-.billing__eyebrow {
-  margin: 0;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-xs);
-  font-weight: var(--ds-font-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.billing__tile {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--ds-radius-lg);
-  background: var(--ds-area-fill);
-  color: var(--ds-area-ink);
-  font-size: 1.5rem;
-}
-
-.billing__buy {
-  display: grid;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-4);
-  border-radius: var(--ds-radius-lg);
-  background: var(--ds-bg-subtle);
-}
-
-.billing__period {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ds-space-2);
-}
-
-.billing__price {
-  display: flex;
-  align-items: baseline;
-  gap: var(--ds-space-1);
-  margin-top: var(--ds-space-2);
-  color: var(--ds-text-primary);
-}
-
-.billing__price strong {
-  font-size: var(--ds-text-3xl);
-  font-weight: var(--ds-font-weight-bold);
-  line-height: var(--ds-leading-tight);
-}
-
-.billing__price span {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-sm);
-}
-
-.billing__cta {
-  width: 100%;
-  margin-top: var(--ds-space-2);
+.billing__meter--full span {
+  background: var(--ds-status-warning-text);
 }
 
 .billing__compare table {
@@ -543,7 +597,7 @@ onMounted(load);
 
 .billing__compare td,
 .billing__compare thead th:not(:first-child) {
-  width: 11rem;
+  width: 9rem;
   text-align: center;
 }
 
@@ -560,18 +614,16 @@ onMounted(load);
 .billing__yes,
 .billing__no {
   display: inline-block;
+  font-size: 1.125rem;
+  vertical-align: middle;
 }
 
 .billing__yes {
   color: var(--ds-status-success-text);
-  font-size: 1.125rem;
-  vertical-align: middle;
 }
 
 .billing__no {
   color: var(--ds-text-muted);
-  font-size: 1.125rem;
-  vertical-align: middle;
 }
 
 .billing__sr {
@@ -585,11 +637,34 @@ onMounted(load);
 
 @media (max-width: 820px) {
   .billing__offer {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'pitch'
+      'buy'
+      'perks';
+  }
+
+  .billing__buy {
+    margin: 0 var(--ds-space-4) var(--ds-space-4);
+    padding: var(--ds-space-4);
+    border-left: 0;
+    border-radius: var(--ds-radius-lg);
+  }
+
+  .billing__perks {
+    padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-5);
+  }
+
+  .billing__pitch {
+    padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-4);
   }
 }
 
 @media (max-width: 640px) {
+  .billing h2 {
+    font-size: var(--ds-text-xl);
+  }
+
   .billing__plan-head {
     grid-template-columns: 1fr;
   }
@@ -603,23 +678,9 @@ onMounted(load);
     flex: 1 1 0;
   }
 
-  .billing__limits {
-    grid-template-columns: 1fr;
-  }
-
-  .billing__limit {
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
-
-  .billing__pitch {
-    grid-template-columns: 1fr;
-  }
-
   .billing__compare td,
   .billing__compare thead th:not(:first-child) {
     width: 5.5rem;
-    white-space: normal;
   }
 
   .billing__compare th,

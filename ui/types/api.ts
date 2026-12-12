@@ -10,6 +10,10 @@ export interface BillingStatus {
     categories: number | null;
     bank_connections: number | null;
   };
+  usage?: {
+    wallets: number;
+    categories: number;
+  };
   ai_usage: {
     used: number;
     allowance: number;

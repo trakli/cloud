@@ -61,8 +61,18 @@ describe('plan and billing tab', () => {
     await flushPromises();
     expect(text()).toContain('Your plan');
     expect(text()).toContain('Payment confirmation is pending');
-    expect(text()).not.toContain('Paid plan');
+    expect(button('Upgrade to Premium')).toBeDefined();
     expect(button('Manage billing')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('shows how much of each free limit is in use', async () => {
+    const wrapper = render();
+    await flushPromises();
+    expect(text()).toContain('1 of 3');
+    expect(text()).toContain('0 of 5');
+    expect(text()).toContain('With Premium');
+    expect(document.body.querySelector('[role="meter"][aria-label="Wallets"]')).not.toBeNull();
     wrapper.unmount();
   });
 
@@ -121,7 +131,8 @@ describe('plan and billing tab', () => {
     });
     const wrapper = render();
     await flushPromises();
-    expect(text()).toContain('Paid plan');
+    expect(text()).toContain('Active');
+    expect(button('Upgrade to Premium')).toBeUndefined();
     expect(text()).toContain('420 / 100,000');
     expect(text()).toContain('Payment confirmed. Paid access is active.');
     expect(button('Manage billing')).toBeDefined();

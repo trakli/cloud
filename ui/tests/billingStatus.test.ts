@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import messages from '../i18n/locales/en.json';
-import { comparisonRows, monthlyShare, offerFor, planStatus, usageShare } from '../utils/billing';
+import {
+  comparisonRows,
+  monthlyShare,
+  offerFor,
+  planMeters,
+  planStatus,
+  usageShare
+} from '../utils/billing';
 import plansFixture from './fixtures/plans-uk.json';
 import statusFixture from './fixtures/status-free.json';
 
@@ -41,9 +48,19 @@ describe('billing logic', () => {
       [{ type: 'count', amount: 3 }, { type: 'unlimited' }],
       [{ type: 'count', amount: 5 }, { type: 'unlimited' }],
       [{ type: 'excluded' }, { type: 'unlimited' }],
-      [{ type: 'excluded' }, { type: 'tokens', amount: 100000 }]
+      [{ type: 'excluded' }, { type: 'included' }]
     ]);
     for (const row of rows) expect(messages).toHaveProperty([row.label]);
+  });
+
+  it('pairs each free limit with what is in use', () => {
+    expect(planMeters(statusFixture.data)).toEqual([
+      { label: 'Wallets', used: 1, limit: 3 },
+      { label: 'Custom categories', used: 0, limit: 5 },
+      { label: 'Bank connections', used: null, limit: 0 }
+    ]);
+    const { usage: _usage, ...older } = statusFixture.data;
+    expect(planMeters(older)[0]).toEqual({ label: 'Wallets', used: null, limit: 3 });
   });
 
   it('caps the usage meter at a full bar', () => {

@@ -338,6 +338,10 @@ class CloudController extends ApiController
                 'categories' => $entitlements->limit($owner, 'max_categories'),
                 'bank_connections' => $paid ? null : 0,
             ],
+            'usage' => [
+                'wallets' => \App\Models\Wallet::ownedBy($owner)->count(),
+                'categories' => app(\App\Support\CategoryAllowance::class)->count($owner),
+            ],
             'ai_usage' => [
                 'used' => $used,
                 'allowance' => $ai ? 100000 : 0,
