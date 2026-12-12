@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import messages from '../i18n/locales/en.json';
-import { defaultRegion, planStatus, regionOptions, usageShare } from '../utils/billing';
-
-const plans = {
-  trial_days: 3,
-  regions: {
-    eu: { name: 'Europe', currency: 'EUR', prices: {} },
-    uk: { name: 'United Kingdom', currency: 'GBP', prices: {} }
-  }
-};
+import { comparisonRows, monthlyShare, offerFor, planStatus, usageShare } from '../utils/billing';
+import plansFixture from './fixtures/plans-uk.json';
+import statusFixture from './fixtures/status-free.json';
 
 describe('billing logic', () => {
   it.each([
@@ -24,16 +18,32 @@ describe('billing logic', () => {
     expect(messages).toHaveProperty([result.label]);
   });
 
-  it('lists each priced region with its currency', () => {
-    expect(regionOptions(plans)).toEqual([
-      { value: 'eu', label: 'Europe (EUR)' },
-      { value: 'uk', label: 'United Kingdom (GBP)' }
-    ]);
+  it('prices the region the server chose and works out the yearly saving', () => {
+    const offer = offerFor(plansFixture.data)!;
+    expect(offer).toEqual({ currency: 'GBP', monthly: 8.99, yearly: 86.28, saving: 20 });
+    expect(monthlyShare(offer, 'yearly')).toBe(7.19);
+    expect(monthlyShare(offer, 'monthly')).toBe(8.99);
   });
 
-  it('keeps the preferred region only when it is priced', () => {
-    expect(defaultRegion(plans, 'uk')).toBe('uk');
-    expect(defaultRegion(plans, 'us')).toBe('eu');
+  it('offers nothing when the chosen region has no prices', () => {
+    expect(offerFor({ ...plansFixture.data, region: 'jp' })).toBeNull();
+  });
+
+  it('compares the free account with premium, sync first', () => {
+    const rows = comparisonRows(statusFixture.data, plansFixture.data);
+    expect(rows[0]).toEqual({
+      label: 'Sync between your phone and the web',
+      free: { type: 'excluded' },
+      premium: { type: 'included' }
+    });
+    expect(rows.map((row) => [row.free, row.premium])).toEqual([
+      [{ type: 'excluded' }, { type: 'included' }],
+      [{ type: 'count', amount: 3 }, { type: 'unlimited' }],
+      [{ type: 'count', amount: 5 }, { type: 'unlimited' }],
+      [{ type: 'excluded' }, { type: 'unlimited' }],
+      [{ type: 'excluded' }, { type: 'tokens', amount: 100000 }]
+    ]);
+    for (const row of rows) expect(messages).toHaveProperty([row.label]);
   });
 
   it('caps the usage meter at a full bar', () => {

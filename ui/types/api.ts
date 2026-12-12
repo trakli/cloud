@@ -23,8 +23,16 @@ export interface PremiumResponse<T> {
   message: string;
   data: T;
 }
+export interface CloudPlan {
+  id: string;
+  feature_keys?: string[];
+  limits?: { max_wallets?: number | null; max_categories?: number | null };
+  token_allowance?: number;
+}
 export interface CloudPlans {
   trial_days: number;
+  region?: string;
+  plans?: CloudPlan[];
   regions: Record<
     string,
     {

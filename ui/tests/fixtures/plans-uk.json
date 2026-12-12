@@ -1,0 +1,122 @@
+{
+  "success": true,
+  "message": "Operation successful",
+  "data": {
+    "overview": {
+      "title": "Upgrade to Premium",
+      "description": "Unlock powerful tools and premium features to achieve your financial goals."
+    },
+    "trial_days": 3,
+    "free_plan_enabled": true,
+    "plans": [
+      {
+        "id": "free",
+        "name": "Free",
+        "interval": "lifetime",
+        "feature_keys": [],
+        "limits": {
+          "max_wallets": 3,
+          "max_categories": 5
+        },
+        "token_allowance": 0,
+        "features": [
+          "Up to 3 wallets",
+          "Up to 5 new custom categories",
+          "Manual entry, reports and basic imports"
+        ],
+        "cta": {
+          "text": "Current Plan",
+          "button_text": "Get Started"
+        }
+      },
+      {
+        "id": "monthly",
+        "name": "Monthly",
+        "interval": "month",
+        "feature_keys": ["sync", "plaid", "bank_connections", "ai"],
+        "limits": {
+          "max_wallets": null,
+          "max_categories": null
+        },
+        "token_allowance": 100000,
+        "features": [
+          "Sync across all your devices",
+          "Unlimited wallets and categories",
+          "Unlimited bank connections and accounts",
+          "100,000 AI tokens per UTC calendar month"
+        ],
+        "cta": {
+          "text": "Start 3-Day Free Trial",
+          "button_text": "Get Started"
+        }
+      },
+      {
+        "id": "yearly",
+        "name": "Yearly",
+        "interval": "year",
+        "feature_keys": ["sync", "plaid", "bank_connections", "ai"],
+        "limits": {
+          "max_wallets": null,
+          "max_categories": null
+        },
+        "token_allowance": 100000,
+        "features": [
+          "Everything in Monthly",
+          "Save 20% with yearly billing",
+          "Premium support",
+          "Early feature access",
+          "Priority voting on roadmap"
+        ],
+        "cta": {
+          "text": "Start 3-Day Free Trial",
+          "button_text": "Get Started"
+        }
+      }
+    ],
+    "regions": {
+      "us": {
+        "name": "United States",
+        "currency": "USD",
+        "prices": {
+          "monthly": {
+            "price": 8.99,
+            "price_formatted": "$8.99"
+          },
+          "yearly": {
+            "price": 86.28,
+            "price_formatted": "$86.28"
+          }
+        }
+      },
+      "eu": {
+        "name": "Europe",
+        "currency": "EUR",
+        "prices": {
+          "monthly": {
+            "price": 8.99,
+            "price_formatted": "\u20ac8.99"
+          },
+          "yearly": {
+            "price": 86.28,
+            "price_formatted": "\u20ac86.28"
+          }
+        }
+      },
+      "uk": {
+        "name": "United Kingdom",
+        "currency": "GBP",
+        "prices": {
+          "monthly": {
+            "price": 8.99,
+            "price_formatted": "\u00a38.99"
+          },
+          "yearly": {
+            "price": 86.28,
+            "price_formatted": "\u00a386.28"
+          }
+        }
+      }
+    },
+    "region": "uk"
+  }
+}
