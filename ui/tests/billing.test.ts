@@ -1,42 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { ref, type Ref } from 'vue';
 import BillingSettings from '../components/BillingSettings.vue';
+import plansFixture from './fixtures/plans-uk.json';
+import statusFixture from './fixtures/status-free.json';
 
 const request = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('~/composables/useApi', () => ({ useApi: () => request }));
 vi.stubGlobal('navigateTo', navigate);
+const states = new Map<string, Ref<unknown>>();
+vi.stubGlobal('useState', (key: string, init: () => unknown) => {
+  if (!states.has(key)) states.set(key, ref(init()));
+  return states.get(key);
+});
 
-const current = {
-  paid_access: false,
-  has_billing_account: false,
-  status: 'free',
-  paid_through: null,
-  store_customer_id: 'store-customer-fixture',
-  manage_url: null,
-  limits: { wallets: 3, categories: 5, bank_connections: 0 },
-  ai_usage: {
-    used: 0,
-    allowance: 0,
-    remaining: 0,
-    period_start: '2026-10-01T00:00:00Z',
-    period_end: '2026-11-01T00:00:00Z'
-  }
-};
-
-const plans = {
-  trial_days: 3,
-  regions: {
-    us: {
-      name: 'United States',
-      currency: 'USD',
-      prices: {
-        monthly: { price: 8.99, price_formatted: '$8.99' },
-        yearly: { price: 86.28, price_formatted: '$86.28' }
-      }
-    }
-  }
-};
+const current = statusFixture.data;
+const plans = plansFixture.data;
 
 function respond(status: object, pricing: object = plans) {
   request.mockImplementation((path: string, options?: { method?: string }) =>
@@ -63,6 +43,7 @@ const button = (label: string) =>
   );
 
 beforeEach(() => {
+  states.clear();
   request.mockReset();
   navigate.mockReset();
   document.body.innerHTML = '';
@@ -75,40 +56,55 @@ beforeEach(() => {
 });
 
 describe('plan and billing tab', () => {
-  it('keeps free access until the server confirms payment and shows the price', async () => {
+  it('keeps free access until the server confirms payment', async () => {
     const wrapper = render();
     await flushPromises();
-    expect(text()).toContain('Free plan');
+    expect(text()).toContain('Your plan');
     expect(text()).toContain('Payment confirmation is pending');
-    expect(text()).toContain('$86.28');
-    expect(text()).not.toContain('Paid plan');
+    expect(button('Upgrade to Premium')).toBeDefined();
     expect(button('Manage billing')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('shows how much of each free limit is in use', async () => {
+    const wrapper = render();
+    await flushPromises();
+    expect(text()).toContain('1 of 3');
+    expect(text()).toContain('0 of 5');
+    expect(text()).toContain('With Premium');
+    expect(document.body.querySelector('[role="meter"][aria-label="Wallets"]')).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it("sells the yearly plan in the visitor's currency with no region to pick", async () => {
+    const wrapper = render();
+    await flushPromises();
+    expect(text()).toContain('£7.19');
+    expect(text()).toContain('£86.28 billed once a year');
+    expect(text()).toContain('Save 20% yearly');
+    expect(document.body.querySelector('#billing-region')).toBeNull();
+    expect(text()).not.toContain('$');
     wrapper.unmount();
   });
 
   it('starts checkout with yearly billing and allows switching to monthly', async () => {
     const wrapper = render();
     await flushPromises();
-    button('Upgrade')!.click();
+    button('Upgrade to Premium')!.click();
     await flushPromises();
     expect(request).toHaveBeenCalledWith('/cloud/billing/checkout', {
       method: 'POST',
-      body: { region: 'us', plan: 'yearly' }
+      body: { plan: 'yearly' }
     });
-    (document.body.querySelector('#billing-period') as HTMLElement).click();
+    button('Monthly')!.click();
     await flushPromises();
-    (
-      [...document.body.querySelectorAll('[role="option"]')].find(
-        (option) => option.textContent?.trim() === 'Monthly'
-      ) as HTMLElement
-    ).click();
-    await flushPromises();
-    expect(text()).toContain('$8.99');
-    button('Upgrade')!.click();
+    expect(text()).toContain('£8.99');
+    expect(text()).toContain('Billed monthly');
+    button('Upgrade to Premium')!.click();
     await flushPromises();
     expect(request).toHaveBeenCalledWith('/cloud/billing/checkout', {
       method: 'POST',
-      body: { region: 'us', plan: 'monthly' }
+      body: { plan: 'monthly' }
     });
     expect(navigate).toHaveBeenCalledWith('https://example.invalid/pay', {
       external: true
@@ -116,20 +112,27 @@ describe('plan and billing tab', () => {
     wrapper.unmount();
   });
 
-  it('shows only server-confirmed access and monthly usage', async () => {
-    respond(
-      {
-        ...current,
-        paid_access: true,
-        has_billing_account: true,
-        status: 'active',
-        ai_usage: { ...current.ai_usage, used: 420, allowance: 100000 }
-      },
-      { trial_days: 3, regions: {} }
-    );
+  it('keeps billing management for an account whose payment failed', async () => {
+    respond({ ...current, status: 'past_due', has_billing_account: true });
     const wrapper = render();
     await flushPromises();
-    expect(text()).toContain('Paid plan');
+    expect(button('Manage billing')).toBeDefined();
+    expect(button('Upgrade to Premium')).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('shows only server-confirmed access and monthly usage', async () => {
+    respond({
+      ...current,
+      paid_access: true,
+      has_billing_account: true,
+      status: 'active',
+      ai_usage: { ...current.ai_usage, used: 420, allowance: 100000 }
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(text()).toContain('Active');
+    expect(button('Upgrade to Premium')).toBeUndefined();
     expect(text()).toContain('420 / 100,000');
     expect(text()).toContain('Payment confirmed. Paid access is active.');
     expect(button('Manage billing')).toBeDefined();
@@ -139,10 +142,7 @@ describe('plan and billing tab', () => {
 
   it('sends app store subscribers to the store to manage their plan', async () => {
     const store = 'https://apps.apple.com/account/subscriptions';
-    respond(
-      { ...current, paid_access: true, status: 'active', manage_url: store },
-      { regions: {} }
-    );
+    respond({ ...current, paid_access: true, status: 'active', manage_url: store });
     const wrapper = render();
     await flushPromises();
     expect(button('Manage billing')).toBeUndefined();
@@ -153,7 +153,7 @@ describe('plan and billing tab', () => {
 
   it('hides bank management when the bank layer is absent', async () => {
     vi.stubGlobal('useRouter', () => ({ hasRoute: () => false }));
-    respond({ ...current, paid_access: true, has_billing_account: true }, { regions: {} });
+    respond({ ...current, paid_access: true, has_billing_account: true });
     const wrapper = render();
     await flushPromises();
     expect(button('Manage billing')).toBeDefined();

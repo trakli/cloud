@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Trakli\Cloud\Console\SyncPlansCommand;
 use Trakli\Cloud\Engagement\BillingMetricProvider;
+use Trakli\Cloud\Http\Middleware\RequireDeviceSync;
 use Trakli\Cloud\Support\CloudPlanSync;
 use Trakli\Cloud\Support\FreePlanFallbackSource;
 use Trakli\Cloud\Support\TokenMeterUsage;
@@ -37,6 +38,7 @@ class CloudServiceProvider extends ServiceProvider
     {
         $this->app->make(\App\Services\IntegrationRegistry::class)->register(new CloudIntegration());
         $this->registerRoutes();
+        $this->loadJsonTranslationsFrom(__DIR__ . '/../lang');
         $this->publishConfig();
         $this->enforcePlans();
         config(['engagement.providers' => array_values(array_unique([
@@ -99,6 +101,12 @@ class CloudServiceProvider extends ServiceProvider
         $this->app->singleton(Entitlements::class, \Trakli\Cloud\Billing\WorkspaceMemberEntitlements::class);
         \App\Models\Workspace::observe(\Trakli\Cloud\Billing\WorkspaceDeletionGuard::class);
         $this->app->bind(\Whilesmart\Workspaces\Contracts\InvitationGuard::class, \Trakli\Cloud\Billing\WorkspaceInvitationGuard::class);
+
+        $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->addToMiddlewarePriorityAfter(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            RequireDeviceSync::class,
+        );
+        $this->app->make(\Illuminate\Routing\Router::class)->pushMiddlewareToGroup('api', RequireDeviceSync::class);
     }
 
     /**

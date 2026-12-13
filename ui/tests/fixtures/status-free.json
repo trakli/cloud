@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "message": "Operation successful",
+  "data": {
+    "has_billing_account": false,
+    "paid_access": false,
+    "status": "free",
+    "paid_through": null,
+    "store_customer_id": "f4dd7b3d-49da-49be-b935-a054fac9ab7e",
+    "manage_url": null,
+    "limits": { "wallets": 3, "categories": 5, "bank_connections": 0 },
+    "usage": { "wallets": 1, "categories": 0 },
+    "ai_usage": {
+      "used": 0,
+      "allowance": 0,
+      "remaining": 0,
+      "period_start": "2026-12-01T00:00:00+00:00",
+      "period_end": "2027-01-01T00:00:00+00:00"
+    }
+  }
+}

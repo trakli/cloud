@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 use Trakli\Cloud\Support\CloudPlanSync;
+use Trakli\Cloud\Support\PricingRegion;
 use Whilesmart\Entitlements\Contracts\BillingProvider;
 use Whilesmart\Entitlements\Models\Plan;
 use Whilesmart\EntitlementsRevenueCat\Models\Customer;
@@ -139,6 +140,7 @@ class CloudController extends ApiController
         if ($region === null) {
             $basePlans = collect($config['plans'])
                 ->filter(fn ($plan) => ($config['free_plan_enabled'] ?? false) || $plan['id'] !== 'free')
+                ->map(fn ($plan) => $this->translatePlan($plan))
                 ->values();
 
             $regionsWithPricing = [];
@@ -157,11 +159,12 @@ class CloudController extends ApiController
             }
 
             return $this->success([
-                'overview' => $config['overview']['plans'] ?? null,
+                'overview' => $this->translateText($config['overview']['plans'] ?? null),
                 'trial_days' => $config['trial_days'] ?? 3,
                 'free_plan_enabled' => (bool) ($config['free_plan_enabled'] ?? false),
                 'plans' => $basePlans->toArray(),
                 'regions' => $regionsWithPricing,
+                'region' => PricingRegion::for($request),
             ]);
         }
 
@@ -181,7 +184,7 @@ class CloudController extends ApiController
             })->values();
 
         return $this->success([
-            'overview' => $config['overview']['plans'] ?? null,
+            'overview' => $this->translateText($config['overview']['plans'] ?? null),
             'region' => $regionData['name'] ?? 'United States',
             'currency' => $regionData['currency'] ?? 'USD',
             'trial_days' => $config['trial_days'] ?? 3,
@@ -209,8 +212,8 @@ class CloudController extends ApiController
         $config = $this->config;
 
         return $this->success([
-            'overview' => $config['overview']['benefits'] ?? null,
-            'benefits' => $config['benefits'] ?? [],
+            'overview' => $this->translateText($config['overview']['benefits'] ?? null),
+            'benefits' => array_map(fn ($benefit) => $this->translateText($benefit), $config['benefits'] ?? []),
             'trial_days' => $config['trial_days'] ?? 3,
         ]);
     }
@@ -221,7 +224,7 @@ class CloudController extends ApiController
     #[OA\Post(
         path: '/checkout',
         summary: 'Create checkout session',
-        description: 'Creates a Stripe checkout session for a specific subscription plan and region.',
+        description: 'Creates a Stripe checkout session for a subscription plan, priced for the country the request comes from.',
         tags: ['Cloud'],
         servers: [new OA\Server(url: '/api/v1/cloud', description: 'Cloud Plugin API')],
         security: [['bearerAuth' => []]],
@@ -230,7 +233,6 @@ class CloudController extends ApiController
             content: new OA\JsonContent(
                 properties: [
                     new OA\Property(property: 'plan', type: 'string', enum: ['monthly', 'yearly'], example: 'monthly'),
-                    new OA\Property(property: 'region', type: 'string', enum: ['us', 'eu', 'uk'], example: 'us'),
                 ]
             )
         )
@@ -272,7 +274,6 @@ class CloudController extends ApiController
     {
         $validation = $this->validateRequest($request, [
             'plan' => ['required', 'string', 'in:monthly,yearly'],
-            'region' => ['nullable', 'string', 'in:us,eu,uk'],
         ]);
 
         if (! $validation['isValidated']) {
@@ -289,7 +290,7 @@ class CloudController extends ApiController
             return $this->failure('Premium is already active through the app store. Manage it there.', 409);
         }
 
-        $key = CloudPlanSync::key($request->input('plan'), $request->input('region', 'us'));
+        $key = CloudPlanSync::key($request->input('plan'), PricingRegion::for($request));
         $model = config('entitlements.models.plan', Plan::class);
         $plan = $model::where('key', $key)->first();
 
@@ -338,6 +339,10 @@ class CloudController extends ApiController
                 'categories' => $entitlements->limit($owner, 'max_categories'),
                 'bank_connections' => $paid ? null : 0,
             ],
+            'usage' => [
+                'wallets' => \App\Models\Wallet::ownedBy($owner)->count(),
+                'categories' => app(\App\Support\CategoryAllowance::class)->count($owner),
+            ],
             'ai_usage' => [
                 'used' => $used,
                 'allowance' => $ai ? 100000 : 0,
@@ -379,6 +384,44 @@ class CloudController extends ApiController
             'price_formatted' => $priceFormatted,
         ];
 
-        return $pricesOnly ? $data : array_merge($plan, $data);
+        return $pricesOnly ? $data : array_merge($this->translatePlan($plan), $data);
+    }
+
+    private function translatePlan(array $plan): array
+    {
+        $plan['name'] = __($plan['name']);
+        $plan['features'] = array_map(fn ($feature) => $this->feature($feature, $plan), $plan['features'] ?? []);
+
+        return $plan;
+    }
+
+    private function feature(string|array $feature, array $plan): string
+    {
+        if (is_string($feature)) {
+            return __($feature);
+        }
+
+        return __($feature['label'], ['count' => $this->formatCount((int) data_get($plan, $feature['count']))]);
+    }
+
+    /**
+     * Thousands separators per supported locale, so counts read naturally
+     * without depending on the intl extension being installed.
+     */
+    private function formatCount(int $count): string
+    {
+        $separator = match (app()->getLocale()) {
+            'fr' => "\u{202F}",
+            'ru' => "\u{00A0}",
+            'de', 'es', 'it', 'pt' => '.',
+            default => ',',
+        };
+
+        return number_format($count, 0, '', $separator);
+    }
+
+    private function translateText(?array $text): ?array
+    {
+        return $text === null ? null : array_map(fn ($value) => is_string($value) ? __($value) : $value, $text);
     }
 }

@@ -46,6 +46,13 @@ return [
         ->filter(fn ($pair) => count($pair) === 2 && $pair[0] !== '' && $pair[1] !== '')
         ->mapWithKeys(fn ($pair) => [$pair[0] => $pair[1]])
         ->all(),
+    'region_countries' => [
+        'uk' => ['GB'],
+        'eu' => [
+            'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU',
+            'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
+        ],
+    ],
     'regions' => [
         'us' => [
             'name' => 'United States',
@@ -87,8 +94,8 @@ return [
             // The strings below are marketing copy. What the gate reads is
             // feature_keys, limits and token_allowance above.
             'features' => [
-                'Up to 3 wallets',
-                'Up to 5 new custom categories',
+                ['label' => 'Up to :count wallets', 'count' => 'limits.max_wallets'],
+                ['label' => 'Up to :count new custom categories', 'count' => 'limits.max_categories'],
                 'Manual entry, reports and basic imports',
             ],
             'cta' => [
@@ -100,16 +107,17 @@ return [
             'id' => 'monthly',
             'name' => 'Monthly',
             'interval' => 'month',
-            'feature_keys' => ['plaid', 'bank_connections', 'ai'],
+            'feature_keys' => ['sync', 'plaid', 'bank_connections', 'ai'],
             'limits' => [
                 'max_wallets' => null,
                 'max_categories' => null,
             ],
             'token_allowance' => 100000,
             'features' => [
+                'Sync across all your devices',
                 'Unlimited wallets and categories',
                 'Unlimited bank connections and accounts',
-                '100,000 AI tokens per UTC calendar month',
+                ['label' => ':count AI tokens per UTC calendar month', 'count' => 'token_allowance'],
             ],
             'cta' => [
                 'text' => env('CLOUD_PLAN_CTA_TEXT', 'Start 3-Day Free Trial'),
@@ -120,7 +128,7 @@ return [
             'id' => 'yearly',
             'name' => 'Yearly',
             'interval' => 'year',
-            'feature_keys' => ['plaid', 'bank_connections', 'ai'],
+            'feature_keys' => ['sync', 'plaid', 'bank_connections', 'ai'],
             'limits' => [
                 'max_wallets' => null,
                 'max_categories' => null,
@@ -128,7 +136,6 @@ return [
             'token_allowance' => 100000,
             'features' => [
                 'Everything in Monthly',
-                'Save 20% with yearly billing',
                 'Premium support',
                 'Early feature access',
                 'Priority voting on roadmap',
