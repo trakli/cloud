@@ -53,8 +53,22 @@ use Whilesmart\EntitlementsRevenueCat\SubscriptionSync;
         new OA\Property(
             property: 'features',
             type: 'array',
-            items: new OA\Items(type: 'string')
+            items: new OA\Items(ref: '#/components/schemas/PlanFeature')
         ),
+    ]
+)]
+#[OA\Schema(
+    schema: 'PlanFeature',
+    type: 'object',
+    required: ['key', 'label'],
+    properties: [
+        new OA\Property(property: 'key', type: 'string', example: 'ai-tokens-monthly'),
+        new OA\Property(
+            property: 'params',
+            type: 'object',
+            properties: [new OA\Property(property: 'count', type: 'integer', example: 100000)]
+        ),
+        new OA\Property(property: 'label', type: 'string', example: '100,000 AI tokens per UTC calendar month'),
     ]
 )]
 #[OA\Schema(
@@ -390,9 +404,39 @@ class CloudController extends ApiController
     private function translatePlan(array $plan): array
     {
         $plan['name'] = __($plan['name']);
-        $plan['features'] = array_map(fn ($feature) => __($feature), $plan['features'] ?? []);
+        $plan['features'] = array_map(fn ($feature) => $this->feature($feature, $plan), $plan['features'] ?? []);
 
         return $plan;
+    }
+
+    private function feature(array $feature, array $plan): array
+    {
+        $count = isset($feature['count']) ? data_get($plan, $feature['count']) : null;
+        if ($count === null) {
+            return ['key' => $feature['key'], 'label' => __($feature['label'])];
+        }
+
+        return [
+            'key' => $feature['key'],
+            'params' => ['count' => $count],
+            'label' => __($feature['label'], ['count' => $this->formatCount($count)]),
+        ];
+    }
+
+    /**
+     * Thousands separators per supported locale, so counts read naturally
+     * without depending on the intl extension being installed.
+     */
+    private function formatCount(int $count): string
+    {
+        $separator = match (app()->getLocale()) {
+            'fr' => "\u{202F}",
+            'ru' => "\u{00A0}",
+            'de', 'es', 'it', 'pt' => '.',
+            default => ',',
+        };
+
+        return number_format($count, 0, '', $separator);
     }
 
     private function translateText(?array $text): ?array

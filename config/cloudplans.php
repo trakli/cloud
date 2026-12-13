@@ -94,9 +94,9 @@ return [
             // The strings below are marketing copy. What the gate reads is
             // feature_keys, limits and token_allowance above.
             'features' => [
-                'Up to 3 wallets',
-                'Up to 5 new custom categories',
-                'Manual entry, reports and basic imports',
+                ['key' => 'free-wallets', 'label' => 'Up to :count wallets', 'count' => 'limits.max_wallets'],
+                ['key' => 'free-categories', 'label' => 'Up to :count new custom categories', 'count' => 'limits.max_categories'],
+                ['key' => 'free-core', 'label' => 'Manual entry, reports and basic imports'],
             ],
             'cta' => [
                 'text' => 'Current Plan',
@@ -114,10 +114,10 @@ return [
             ],
             'token_allowance' => 100000,
             'features' => [
-                'Sync across all your devices',
-                'Unlimited wallets and categories',
-                'Unlimited bank connections and accounts',
-                '100,000 AI tokens per UTC calendar month',
+                ['key' => 'sync-across-devices', 'label' => 'Sync across all your devices'],
+                ['key' => 'unlimited-wallets-categories', 'label' => 'Unlimited wallets and categories'],
+                ['key' => 'unlimited-bank-connections', 'label' => 'Unlimited bank connections and accounts'],
+                ['key' => 'ai-tokens-monthly', 'label' => ':count AI tokens per UTC calendar month', 'count' => 'token_allowance'],
             ],
             'cta' => [
                 'text' => env('CLOUD_PLAN_CTA_TEXT', 'Start 3-Day Free Trial'),
@@ -135,10 +135,10 @@ return [
             ],
             'token_allowance' => 100000,
             'features' => [
-                'Everything in Monthly',
-                'Premium support',
-                'Early feature access',
-                'Priority voting on roadmap',
+                ['key' => 'everything-in-monthly', 'label' => 'Everything in Monthly'],
+                ['key' => 'premium-support', 'label' => 'Premium support'],
+                ['key' => 'early-feature-access', 'label' => 'Early feature access'],
+                ['key' => 'priority-roadmap-voting', 'label' => 'Priority voting on roadmap'],
             ],
             'cta' => [
                 'text' => env('CLOUD_PLAN_CTA_TEXT', 'Start 3-Day Free Trial'),
