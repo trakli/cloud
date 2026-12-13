@@ -28,33 +28,23 @@ class PlansTranslationTest extends TestCase
     {
         $english = $this->getJson('/api/v1/cloud/plans?region=us')->assertOk();
         $english->assertJsonPath('data.plans.1.name', 'Monthly');
-        $english->assertJsonPath('data.plans.1.features.0', [
-            'key' => 'sync-across-devices',
-            'label' => 'Sync across all your devices',
+        $english->assertJsonPath('data.plans.1.features.0', 'Sync across all your devices');
+        $english->assertJsonPath('data.plans.1.features.3', '100,000 AI tokens per UTC calendar month');
+        $english->assertJsonPath('data.plans.2.features', [
+            'Everything in Monthly',
+            'Premium support',
+            'Early feature access',
+            'Priority voting on roadmap',
         ]);
-        $english->assertJsonPath('data.plans.1.features.3', [
-            'key' => 'ai-tokens-monthly',
-            'params' => ['count' => 100000],
-            'label' => '100,000 AI tokens per UTC calendar month',
-        ]);
-        $this->assertSame(
-            ['everything-in-monthly', 'premium-support', 'early-feature-access', 'priority-roadmap-voting'],
-            array_column($english->json('data.plans.2.features'), 'key'),
-        );
 
         $french = $this->getJson('/api/v1/cloud/plans?region=us', ['Accept-Language' => 'fr-FR,fr;q=0.9'])->assertOk();
         $french->assertJsonPath('data.plans.1.name', 'Mensuel');
-        $french->assertJsonPath('data.plans.1.features.3.key', 'ai-tokens-monthly');
-        $french->assertJsonPath('data.plans.1.features.3.label', "100\u{202F}000 jetons IA par mois calendaire UTC");
+        $french->assertJsonPath('data.plans.1.features.3', "100\u{202F}000 jetons IA par mois calendaire UTC");
         $french->assertJsonPath('data.plans.1.interval', 'month');
 
         $this->getJson('/api/v1/cloud/plans', ['Accept-Language' => 'de'])
             ->assertOk()
-            ->assertJsonPath('data.plans.0.features.0', [
-                'key' => 'free-wallets',
-                'params' => ['count' => 3],
-                'label' => 'Bis zu 3 Wallets',
-            ]);
+            ->assertJsonPath('data.plans.0.features.0', 'Bis zu 3 Wallets');
     }
 
     public function test_benefits_follow_the_language_of_the_request(): void
@@ -76,7 +66,7 @@ class PlansTranslationTest extends TestCase
             array_push($strings, ...array_values($benefit));
         }
         foreach ($config['plans'] as $plan) {
-            array_push($strings, $plan['name'], ...array_column($plan['features'], 'label'));
+            array_push($strings, $plan['name'], ...array_map(fn ($feature) => $feature['label'] ?? $feature, $plan['features']));
         }
 
         foreach (glob(base_path('plugins/cloud/lang/*.json')) as $file) {

@@ -53,22 +53,8 @@ use Whilesmart\EntitlementsRevenueCat\SubscriptionSync;
         new OA\Property(
             property: 'features',
             type: 'array',
-            items: new OA\Items(ref: '#/components/schemas/PlanFeature')
+            items: new OA\Items(type: 'string')
         ),
-    ]
-)]
-#[OA\Schema(
-    schema: 'PlanFeature',
-    type: 'object',
-    required: ['key', 'label'],
-    properties: [
-        new OA\Property(property: 'key', type: 'string', example: 'ai-tokens-monthly'),
-        new OA\Property(
-            property: 'params',
-            type: 'object',
-            properties: [new OA\Property(property: 'count', type: 'integer', example: 100000)]
-        ),
-        new OA\Property(property: 'label', type: 'string', example: '100,000 AI tokens per UTC calendar month'),
     ]
 )]
 #[OA\Schema(
@@ -409,18 +395,13 @@ class CloudController extends ApiController
         return $plan;
     }
 
-    private function feature(array $feature, array $plan): array
+    private function feature(string|array $feature, array $plan): string
     {
-        $count = isset($feature['count']) ? data_get($plan, $feature['count']) : null;
-        if ($count === null) {
-            return ['key' => $feature['key'], 'label' => __($feature['label'])];
+        if (is_string($feature)) {
+            return __($feature);
         }
 
-        return [
-            'key' => $feature['key'],
-            'params' => ['count' => $count],
-            'label' => __($feature['label'], ['count' => $this->formatCount($count)]),
-        ];
+        return __($feature['label'], ['count' => $this->formatCount((int) data_get($plan, $feature['count']))]);
     }
 
     /**

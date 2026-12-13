@@ -20,24 +20,9 @@
         },
         "token_allowance": 0,
         "features": [
-          {
-            "key": "free-wallets",
-            "params": {
-              "count": 3
-            },
-            "label": "Up to 3 wallets"
-          },
-          {
-            "key": "free-categories",
-            "params": {
-              "count": 5
-            },
-            "label": "Up to 5 new custom categories"
-          },
-          {
-            "key": "free-core",
-            "label": "Manual entry, reports and basic imports"
-          }
+          "Up to 3 wallets",
+          "Up to 5 new custom categories",
+          "Manual entry, reports and basic imports"
         ],
         "cta": {
           "text": "Current Plan",
@@ -55,25 +40,10 @@
         },
         "token_allowance": 100000,
         "features": [
-          {
-            "key": "sync-across-devices",
-            "label": "Sync across all your devices"
-          },
-          {
-            "key": "unlimited-wallets-categories",
-            "label": "Unlimited wallets and categories"
-          },
-          {
-            "key": "unlimited-bank-connections",
-            "label": "Unlimited bank connections and accounts"
-          },
-          {
-            "key": "ai-tokens-monthly",
-            "params": {
-              "count": 100000
-            },
-            "label": "100,000 AI tokens per UTC calendar month"
-          }
+          "Sync across all your devices",
+          "Unlimited wallets and categories",
+          "Unlimited bank connections and accounts",
+          "100,000 AI tokens per UTC calendar month"
         ],
         "cta": {
           "text": "Start 3-Day Free Trial",
@@ -91,22 +61,10 @@
         },
         "token_allowance": 100000,
         "features": [
-          {
-            "key": "everything-in-monthly",
-            "label": "Everything in Monthly"
-          },
-          {
-            "key": "premium-support",
-            "label": "Premium support"
-          },
-          {
-            "key": "early-feature-access",
-            "label": "Early feature access"
-          },
-          {
-            "key": "priority-roadmap-voting",
-            "label": "Priority voting on roadmap"
-          }
+          "Everything in Monthly",
+          "Premium support",
+          "Early feature access",
+          "Priority voting on roadmap"
         ],
         "cta": {
           "text": "Start 3-Day Free Trial",
