@@ -67,7 +67,10 @@ class RevenueCatAccessTest extends TestCase
     {
         $user = User::factory()->create();
         $id = $this->actingAs($user)->getJson('/api/v1/cloud/billing/status')->assertOk()
-            ->assertJsonPath('data.paid_access', false)->json('data.store_customer_id');
+            ->assertJsonPath('data.paid_access', false)
+            ->assertJsonPath('data.plan', null)
+            ->assertJsonPath('data.source', null)
+            ->json('data.store_customer_id');
         $this->assertSame($id, $this->getJson('/api/v1/cloud/billing/status')->json('data.store_customer_id'));
         $this->revenueCat($id, givesAccess: true, product: 'prod_fixture_yearly');
 
@@ -77,7 +80,9 @@ class RevenueCatAccessTest extends TestCase
             ->assertJsonPath('data.paid_access', true)
             ->assertJsonPath('data.status', 'active')
             ->assertJsonPath('data.limits.bank_connections', null)
-            ->assertJsonPath('data.manage_url', 'https://play.google.com/store/account/subscriptions');
+            ->assertJsonPath('data.manage_url', 'https://play.google.com/store/account/subscriptions')
+            ->assertJsonPath('data.plan', 'yearly')
+            ->assertJsonPath('data.source', 'store');
         $this->assertSame(CloudPlanSync::key('yearly', 'us'), Subscription::sole()->plan->key);
     }
 
@@ -116,7 +121,9 @@ class RevenueCatAccessTest extends TestCase
             ->assertJsonPath('data.paid_access', true)
             ->assertJsonPath('data.status', 'active')
             ->assertJsonPath('data.paid_through', $stripe->current_period_end->toIso8601String())
-            ->assertJsonPath('data.manage_url', null);
+            ->assertJsonPath('data.manage_url', null)
+            ->assertJsonPath('data.plan', 'monthly')
+            ->assertJsonPath('data.source', 'web');
     }
 
     public function test_an_app_store_subscriber_cannot_pay_again_on_the_web(): void

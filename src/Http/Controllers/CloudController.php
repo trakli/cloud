@@ -5,6 +5,7 @@ namespace Trakli\Cloud\Http\Controllers;
 use App\Http\Controllers\API\ApiController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use OpenApi\Attributes as OA;
 use Trakli\Cloud\Support\CloudPlanSync;
 use Trakli\Cloud\Support\PricingRegion;
@@ -325,6 +326,7 @@ class CloudController extends ApiController
         $ai = $entitlements->allows($owner, 'ai');
         $workspaceAccess = $paid && ! app(\Whilesmart\Entitlements\Support\PlanEntitlements::class)->allows($owner, 'bank_connections');
         $start = now('UTC')->startOfMonth();
+        $plan = Str::before((string) $subscription?->plan?->key, '-');
 
         return $this->success([
             'has_billing_account' => app(config('entitlements-cashier.billing_profile_model', \Whilesmart\EntitlementsCashier\Models\BillingProfile::class))->newQuery()
@@ -332,6 +334,8 @@ class CloudController extends ApiController
             'paid_access' => $paid,
             'status' => $workspaceAccess ? 'group' : ($subscription?->status?->value ?? 'free'),
             'paid_through' => $subscription?->current_period_end?->toIso8601String(),
+            'plan' => in_array($plan, ['monthly', 'yearly'], true) ? $plan : null,
+            'source' => $subscription ? (($subscription->metadata['provider'] ?? null) === SubscriptionSync::PROVIDER ? 'store' : 'web') : null,
             'store_customer_id' => Customer::forOwner($owner)->app_user_id,
             'manage_url' => $store?->isEntitling() ? ($store->metadata['management_url'] ?? null) : null,
             'limits' => [
