@@ -291,6 +291,10 @@ class CloudController extends ApiController
             return $this->failure('Premium is already active through the app store. Manage it there.', 409);
         }
 
+        if ($this->hasWebSubscription($user)) {
+            return $this->failure('A subscription already exists. Manage it from billing.', 409);
+        }
+
         $key = CloudPlanSync::key($request->input('plan'), PricingRegion::for($request));
         $model = config('entitlements.models.plan', Plan::class);
         $plan = $model::where('key', $key)->first();
@@ -335,7 +339,11 @@ class CloudController extends ApiController
             'status' => $workspaceAccess ? 'group' : ($subscription?->status?->value ?? 'free'),
             'paid_through' => $subscription?->current_period_end?->toIso8601String(),
             'plan' => in_array($plan, ['monthly', 'yearly'], true) ? $plan : null,
-            'source' => $subscription ? (($subscription->metadata['provider'] ?? null) === SubscriptionSync::PROVIDER ? 'store' : 'web') : null,
+            'source' => match (true) {
+                ($subscription?->metadata['provider'] ?? null) === SubscriptionSync::PROVIDER => 'store',
+                filled($subscription?->metadata['stripe_subscription_id'] ?? null) => 'web',
+                default => null,
+            },
             'store_customer_id' => Customer::forOwner($owner)->app_user_id,
             'manage_url' => $store?->isEntitling() ? ($store->metadata['management_url'] ?? null) : null,
             'limits' => [
@@ -355,6 +363,23 @@ class CloudController extends ApiController
                 'period_end' => $start->copy()->addMonth()->toIso8601String(),
             ],
         ]);
+    }
+
+    private function hasWebSubscription(\Illuminate\Database\Eloquent\Model $owner): bool
+    {
+        $model = config('entitlements.models.subscription', \Whilesmart\Entitlements\Models\Subscription::class);
+        $row = $model::where('owner_type', $owner->getMorphClass())->where('owner_id', $owner->getKey())
+            ->whereNotNull('metadata->stripe_subscription_id')->latest('id')->first();
+
+        if ($row !== null && $row->status !== \Whilesmart\Entitlements\Enums\SubscriptionStatus::Canceled) {
+            return true;
+        }
+
+        $profile = app(config('entitlements-cashier.billing_profile_model', \Whilesmart\EntitlementsCashier\Models\BillingProfile::class))->newQuery()
+            ->where('owner_type', $owner->getMorphClass())->where('owner_id', $owner->getKey())->first();
+        $cashier = $profile?->subscription('default');
+
+        return $cashier !== null && ! in_array($cashier->stripe_status, ['canceled', 'incomplete_expired'], true);
     }
 
     public function billingPortal(Request $request): JsonResponse
