@@ -66,6 +66,8 @@ class CloudServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([SyncPlansCommand::class]);
         }
+
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('cloud:sync-plans --features-only')->hourly());
     }
 
     protected function configureRevenueCat(): void
